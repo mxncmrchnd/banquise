@@ -1,0 +1,43 @@
+cmake_minimum_required(VERSION 3.22)
+
+project(Banquise VERSION 0.0.1)
+
+set(JUCE_DIR "D:/JUCE" CACHE PATH "Path to JUCE")
+add_subdirectory(${JUCE_DIR} JUCE)
+
+juce_add_plugin(Banquise
+    VERSION 0.0.1
+    COMPANY_NAME "Maxence Marchand"
+    BUNDLE_ID "com.maxencemarchand.banquise"
+    IS_SYNTH FALSE
+    NEEDS_MIDI_INPUT FALSE
+    NEEDS_MIDI_OUTPUT FALSE
+    IS_MIDI_EFFECT FALSE
+    COPY_PLUGIN_AFTER_BUILD FALSE
+    PLUGIN_MANUFACTURER_CODE Bnqs
+    PLUGIN_CODE Bnqs
+    FORMATS VST3 Standalone
+    PRODUCT_NAME "Banquise")
+
+target_sources(Banquise
+    PRIVATE
+        src/PluginEditor.cpp
+        src/PluginProcessor.cpp
+        src/DSP/CompressorStage.cpp
+        src/DSP/BandCompressor.cpp
+        src/DSP/MasterCompressor.cpp)
+
+target_compile_definitions(Banquise
+    PUBLIC
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_VST3_CAN_REPLACE_VST2=0)
+
+target_link_libraries(Banquise
+    PRIVATE
+        juce::juce_audio_utils
+        juce::juce_dsp
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags)
