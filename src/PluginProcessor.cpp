@@ -3,15 +3,10 @@
 
 BanquiseAudioProcessor::BanquiseAudioProcessor()
      : AudioProcessor (BusesProperties()
-                       #if ! JucePlugin_IsMidiEffect
-                        #if ! JucePlugin_IsSynth
                          .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
-                        #endif
-                         .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
-                       #endif
-                         )
+                         .withOutput ("Output", juce::AudioChannelSet::stereo(), true))
 {
-    // TEMPORARY hardcoded test values
+    // TEMPORARY HARDCODED VALUES FOR TESTING (no gain, only compress/boost)
     for (auto& band : bands)
     {
         // Compress: -18dB threshold, 4:1 ratio, fairly fast attack/release
@@ -20,6 +15,11 @@ BanquiseAudioProcessor::BanquiseAudioProcessor()
         // Boost: -40dB threshold, 3:1 ratio, slower attack/release
         band.setBoostParameters (-40.0f, 3.0f, 30.0f, 200.0f, 0.0f);
     }
+
+    // Master: gentler compression, in Post mode
+    masterComp.setCompressParameters (-6.0f, 2.0f, 15.0f, 150.0f, 0.0f);
+    masterComp.setBoostParameters (-50.0f, 2.0f, 30.0f, 250.0f, 0.0f);
+    masterComp.setPrePost (MasterCompressor::PrePost::Post);
 }
 
 BanquiseAudioProcessor::~BanquiseAudioProcessor()
@@ -33,29 +33,17 @@ const juce::String BanquiseAudioProcessor::getName() const
 
 bool BanquiseAudioProcessor::acceptsMidi() const
 {
-   #if JucePlugin_WantsMidiInput
-    return true;
-   #else
     return false;
-   #endif
 }
 
 bool BanquiseAudioProcessor::producesMidi() const
 {
-   #if JucePlugin_ProducesMidiOutput
-    return true;
-   #else
     return false;
-   #endif
 }
 
 bool BanquiseAudioProcessor::isMidiEffect() const
 {
-   #if JucePlugin_IsMidiEffect
-    return true;
-   #else
     return false;
-   #endif
 }
 
 double BanquiseAudioProcessor::getTailLengthSeconds() const
@@ -96,6 +84,8 @@ void BanquiseAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlo
     for (auto& band : bands)
         band.prepare (spec);
 
+    masterComp.prepare (spec);
+
     splitter.prepare (spec);
 
     const auto numChannels = getTotalNumOutputChannels();
@@ -111,16 +101,12 @@ void BanquiseAudioProcessor::releaseResources()
 #ifndef JucePlugin_PreferredChannelConfigurations
 bool BanquiseAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
-   #if ! JucePlugin_IsSynth
     if (layouts.getMainOutputChannelSet() != juce::AudioChannelSet::mono()
      && layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo())
         return false;
 
-   #if ! JucePlugin_IsSynth
     if (layouts.getMainOutputChannelSet() != layouts.getMainInputChannelSet())
         return false;
-   #endif
-   #endif
 
     return true;
 }
@@ -136,24 +122,34 @@ void BanquiseAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear (i, 0, buffer.getNumSamples());
 
-    // TEMPORARY: crossover split -> per-band Compress+Boost -> sum.
-    // No MasterCompressor yet (next step).
+    // TEMPORARY : crossover split -> per-band Compress+Boost -> sum,
+    // with MasterCompressor applied either before the split or after the
+    // sum depending on its PrePost mode.
     juce::dsp::AudioBlock<float> inputBlock (buffer);
 
+    // if Master is on pre-mode : apply compression BEFORE the band splitting
+    if (masterComp.getPrePost() == MasterCompressor::PrePost::Pre)
+        masterComp.process (inputBlock);
+
+    // Band splitting
     auto lowBlock  = juce::dsp::AudioBlock<float> (lowBuffer).getSubBlock (0, (size_t) buffer.getNumSamples());
     auto midBlock  = juce::dsp::AudioBlock<float> (midBuffer).getSubBlock (0, (size_t) buffer.getNumSamples());
     auto highBlock = juce::dsp::AudioBlock<float> (highBuffer).getSubBlock (0, (size_t) buffer.getNumSamples());
 
     splitter.process (inputBlock, lowBlock, midBlock, highBlock);
 
+    // Processing the bands
     bands[Low].process (lowBlock);
     bands[Mid].process (midBlock);
     bands[High].process (highBlock);
 
     buffer.clear();
 
-    // Exclusive solo: if a band is soloed, only its signal reaches the sum.
-    // Otherwise all 3 bands contribute normally.
+    // Solo block
+    // -1 : no bands soloed
+    // 0 : low
+    // 1 : mid
+    // 2 : high
     if (soloedBand == -1)
     {
         for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
@@ -170,6 +166,10 @@ void BanquiseAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
         for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
             buffer.addFrom (ch, 0, soloSource, ch, 0, buffer.getNumSamples());
     }
+
+    // If Master is on post mode : apply compression AFTER the bands are summed back
+    if (masterComp.getPrePost() == MasterCompressor::PrePost::Post)
+        masterComp.process (inputBlock);
 }
 
 bool BanquiseAudioProcessor::hasEditor() const
