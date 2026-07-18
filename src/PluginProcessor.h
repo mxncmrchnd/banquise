@@ -40,17 +40,15 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     // TEMPORARY: exposed for quick manual testing before APVTS/GUI exist.
-    // No longer used in processBlock (superseded by the crossover split
-    // below) — kept around until the 3 real per-band BandCompressors are
-    // wired in next.
-    BandCompressor testBand;
+    // Index via the Band enum below. 0=Low, 1=Mid, 2=High.
+    enum Band { Low = 0, Mid = 1, High = 2 };
+    std::array<BandCompressor, 3> bands;
+
+    // -1 = no solo (all bands audible); 0/1/2 = only that band audible.
+    int soloedBand = -1;
 
 private:
-    // TEMPORARY test wiring: split -> sum, no compression yet. Verifies the
-    // crossover reconstructs a flat/transparent signal before BandCompressors
-    // are inserted between split and sum.
     ThreeBandSplitter splitter;
     juce::AudioBuffer<float> lowBuffer, midBuffer, highBuffer;
-
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BanquiseAudioProcessor)
 };

@@ -11,19 +11,15 @@ BanquiseAudioProcessor::BanquiseAudioProcessor()
                        #endif
                          )
 {
-    // TEMPORARY hardcoded test values — replace with APVTS-driven parameters
-    // once the parameter layout is in place.
+    // TEMPORARY hardcoded test values
+    for (auto& band : bands)
+    {
+        // Compress: -18dB threshold, 4:1 ratio, fairly fast attack/release
+        band.setCompressParameters (-18.0f, 4.0f, 10.0f, 100.0f, 0.0f);
 
-    // Compress: -18dB threshold, 4:1 ratio, fairly fast attack/release,
-    // no makeup gain yet so the effect is audible as gain reduction rather
-    // than being masked by makeup.
-    testBand.setCompressParameters (-18.0f, 4.0f, 10.0f, 100.0f, 0.0f);
-
-    // Boost: -40dB threshold, 3:1 ratio, slower attack/release than the
-    // compress stage (boost reacting to quiet/sustained content benefits
-    // from smoother ballistics than fast transient-catching compression).
-    // No makeup gain here either, so the audible effect is purely the boost.
-    testBand.setBoostParameters (-40.0f, 3.0f, 30.0f, 200.0f, 0.0f);
+        // Boost: -40dB threshold, 3:1 ratio, slower attack/release
+        band.setBoostParameters (-40.0f, 3.0f, 30.0f, 200.0f, 0.0f);
+    }
 }
 
 BanquiseAudioProcessor::~BanquiseAudioProcessor()
@@ -97,7 +93,8 @@ void BanquiseAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlo
     spec.maximumBlockSize = (juce::uint32) samplesPerBlock;
     spec.numChannels = (juce::uint32) getTotalNumOutputChannels();
 
-    testBand.prepare (spec);
+    for (auto& band : bands)
+        band.prepare (spec);
 
     splitter.prepare (spec);
 
@@ -139,11 +136,8 @@ void BanquiseAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear (i, 0, buffer.getNumSamples());
 
-    // TEMPORARY: split -> sum, no compression yet. This validates the
-    // crossover itself: with all 3 bands passed straight through unmodified,
-    // the summed output should be indistinguishable from the dry input
-    // (flat magnitude, no phase artifacts at the crossover points) if the
-    // Linkwitz-Riley filters are configured correctly.
+    // TEMPORARY: crossover split -> per-band Compress+Boost -> sum.
+    // No MasterCompressor yet (next step).
     juce::dsp::AudioBlock<float> inputBlock (buffer);
 
     auto lowBlock  = juce::dsp::AudioBlock<float> (lowBuffer).getSubBlock (0, (size_t) buffer.getNumSamples());
@@ -152,14 +146,29 @@ void BanquiseAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
 
     splitter.process (inputBlock, lowBlock, midBlock, highBlock);
 
-    // No per-band processing yet — next step replaces this straight sum
-    // with 3 real BandCompressors sitting between split and sum.
+    bands[Low].process (lowBlock);
+    bands[Mid].process (midBlock);
+    bands[High].process (highBlock);
+
     buffer.clear();
-    for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
+
+    // Exclusive solo: if a band is soloed, only its signal reaches the sum.
+    // Otherwise all 3 bands contribute normally.
+    if (soloedBand == -1)
     {
-        buffer.addFrom (ch, 0, lowBuffer,  ch, 0, buffer.getNumSamples());
-        buffer.addFrom (ch, 0, midBuffer,  ch, 0, buffer.getNumSamples());
-        buffer.addFrom (ch, 0, highBuffer, ch, 0, buffer.getNumSamples());
+        for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
+        {
+            buffer.addFrom (ch, 0, lowBuffer,  ch, 0, buffer.getNumSamples());
+            buffer.addFrom (ch, 0, midBuffer,  ch, 0, buffer.getNumSamples());
+            buffer.addFrom (ch, 0, highBuffer, ch, 0, buffer.getNumSamples());
+        }
+    }
+    else
+    {
+        auto& soloSource = (soloedBand == Low) ? lowBuffer : (soloedBand == Mid) ? midBuffer : highBuffer;
+
+        for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
+            buffer.addFrom (ch, 0, soloSource, ch, 0, buffer.getNumSamples());
     }
 }
 
