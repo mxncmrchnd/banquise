@@ -5,6 +5,8 @@
 #include "DSP/BandCompressor.h"
 #include "DSP/ThreeBandSplitter.h"
 #include "DSP/MasterCompressor.h"
+#include "ParameterLayout.h"
+#include "Parameters.h"
 
 class BanquiseAudioProcessor : public juce::AudioProcessor
 {
@@ -12,16 +14,16 @@ public:
     BanquiseAudioProcessor();
     ~BanquiseAudioProcessor() override;
 
-    void prepareToPlay(double sampleRate, int samplesPerBlock) override;
+    void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
 
-#ifndef JucePlugin_PreferredChannelConfigurations
-    bool isBusesLayoutSupported(const BusesLayout &layouts) const override;
-#endif
+   #ifndef JucePlugin_PreferredChannelConfigurations
+    bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
+   #endif
 
-    void processBlock(juce::AudioBuffer<float> &, juce::MidiBuffer &) override;
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
 
-    juce::AudioProcessorEditor *createEditor() override;
+    juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override;
 
     const juce::String getName() const override;
@@ -33,34 +35,60 @@ public:
 
     int getNumPrograms() override;
     int getCurrentProgram() override;
-    void setCurrentProgram(int index) override;
-    const juce::String getProgramName(int index) override;
-    void changeProgramName(int index, const juce::String &newName) override;
+    void setCurrentProgram (int index) override;
+    const juce::String getProgramName (int index) override;
+    void changeProgramName (int index, const juce::String& newName) override;
 
-    void getStateInformation(juce::MemoryBlock &destData) override;
-    void setStateInformation(const void *data, int sizeInBytes) override;
+    void getStateInformation (juce::MemoryBlock& destData) override;
+    void setStateInformation (const void* data, int sizeInBytes) override;
 
-    // TEMPORARY: exposed for quick manual testing before APVTS/GUI exist.
-    // Index via the Band enum below. 0=Low, 1=Mid, 2=High.
-    enum Band
-    {
-        Low = 0,
-        Mid = 1,
-        High = 2
-    };
+    juce::AudioProcessorValueTreeState apvts { *this, nullptr, "PARAMETERS", ParameterLayout::create() };
+
+    enum Band { Low = 0, Mid = 1, High = 2 };
     std::array<BandCompressor, 3> bands;
-
-    // -1 = no solo (all bands audible); 0/1/2 = only that band audible.
-    // TEMPORARY: hardcode/edit this directly to test solo before the GUI exists.
-    int soloedBand = -1;
-
-    // TEMPORARY: same story as bands — public for manual testing before
-    // APVTS/GUI exist.
     MasterCompressor masterComp;
 
 private:
     ThreeBandSplitter splitter;
     juce::AudioBuffer<float> lowBuffer, midBuffer, highBuffer;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BanquiseAudioProcessor)
+    // -1 : no solo
+    // 0 : low
+    // 1 : mid
+    // 2 : high
+    int soloedBand = -1;
+
+    // Pulls the current value of every raw parameter out of apvts and pushes
+    // it into the DSP objects. Called once at the top of every processBlock.
+    // Simple and always-correct approach: some redundant recomputation when
+    // a parameter hasn't actually changed since last block, but avoids any
+    // thread-safety subtlety around callback-based parameter updates, which
+    // is a reasonable trade for a project this size.
+    void updateParametersFromState();
+
+    // Cached raw parameter pointers, fetched once in the constructor rather than via string lookup every block.
+    struct BandParamPointers
+    {
+        std::atomic<float>* compressThreshold = nullptr;
+        std::atomic<float>* compressRatio = nullptr;
+        std::atomic<float>* compressAttack = nullptr;
+        std::atomic<float>* compressRelease = nullptr;
+        std::atomic<float>* compressGain = nullptr;
+
+        std::atomic<float>* boostThreshold = nullptr;
+        std::atomic<float>* boostRatio = nullptr;
+        std::atomic<float>* boostAttack = nullptr;
+        std::atomic<float>* boostRelease = nullptr;
+        std::atomic<float>* boostGain = nullptr;
+    };
+
+    std::array<BandParamPointers, 3> bandParamPointers;
+    BandParamPointers masterParamPointers;
+
+    std::atomic<float>* soloParam = nullptr;
+    std::atomic<float>* masterPrePostParam = nullptr;
+    std::atomic<float>* crossoverLowMidParam = nullptr;
+    std::atomic<float>* crossoverMidHighParam = nullptr;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BanquiseAudioProcessor)
 };

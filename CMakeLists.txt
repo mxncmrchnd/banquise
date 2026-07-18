@@ -19,10 +19,16 @@ juce_add_plugin(Banquise
     FORMATS VST3 Standalone
     PRODUCT_NAME "Banquise")
 
+juce_add_binary_data(BanquiseAssets SOURCES
+    assets/logo.png
+    assets/Geoform.otf
+)
+
 target_sources(Banquise
     PRIVATE
         src/PluginEditor.cpp
         src/PluginProcessor.cpp
+        src/ParameterLayout.cpp
         src/DSP/CompressorStage.cpp
         src/DSP/BandCompressor.cpp
         src/DSP/MasterCompressor.cpp
@@ -36,6 +42,7 @@ target_compile_definitions(Banquise
 
 target_link_libraries(Banquise
     PRIVATE
+        BanquiseAssets
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC

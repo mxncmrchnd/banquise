@@ -2,24 +2,45 @@
 #include "PluginEditor.h"
 
 BanquiseAudioProcessor::BanquiseAudioProcessor()
-     : AudioProcessor (BusesProperties()
-                         .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
-                         .withOutput ("Output", juce::AudioChannelSet::stereo(), true))
+    : AudioProcessor(BusesProperties()
+                         .withInput("Input", juce::AudioChannelSet::stereo(), true)
+                         .withOutput("Output", juce::AudioChannelSet::stereo(), true))
 {
-    // TEMPORARY HARDCODED VALUES FOR TESTING (no gain, only compress/boost)
-    for (auto& band : bands)
+    for (int band = 0; band < 3; ++band)
     {
-        // Compress: -18dB threshold, 4:1 ratio, fairly fast attack/release
-        band.setCompressParameters (-18.0f, 4.0f, 10.0f, 100.0f, 0.0f);
+        auto &p = bandParamPointers[(size_t)band];
 
-        // Boost: -40dB threshold, 3:1 ratio, slower attack/release
-        band.setBoostParameters (-40.0f, 3.0f, 30.0f, 200.0f, 0.0f);
+        p.compressThreshold = apvts.getRawParameterValue(ParamIDs::bandParam(band, "compress", "threshold"));
+        p.compressRatio = apvts.getRawParameterValue(ParamIDs::bandParam(band, "compress", "ratio"));
+        p.compressAttack = apvts.getRawParameterValue(ParamIDs::bandParam(band, "compress", "attack"));
+        p.compressRelease = apvts.getRawParameterValue(ParamIDs::bandParam(band, "compress", "release"));
+        p.compressGain = apvts.getRawParameterValue(ParamIDs::bandParam(band, "compress", "gain"));
+
+        p.boostThreshold = apvts.getRawParameterValue(ParamIDs::bandParam(band, "boost", "threshold"));
+        p.boostRatio = apvts.getRawParameterValue(ParamIDs::bandParam(band, "boost", "ratio"));
+        p.boostAttack = apvts.getRawParameterValue(ParamIDs::bandParam(band, "boost", "attack"));
+        p.boostRelease = apvts.getRawParameterValue(ParamIDs::bandParam(band, "boost", "release"));
+        p.boostGain = apvts.getRawParameterValue(ParamIDs::bandParam(band, "boost", "gain"));
     }
 
-    // Master: gentler compression, in Post mode
-    masterComp.setCompressParameters (-6.0f, 2.0f, 15.0f, 150.0f, 0.0f);
-    masterComp.setBoostParameters (-50.0f, 2.0f, 30.0f, 250.0f, 0.0f);
-    masterComp.setPrePost (MasterCompressor::PrePost::Post);
+    masterParamPointers.compressThreshold = apvts.getRawParameterValue(ParamIDs::masterParam("compress", "threshold"));
+    masterParamPointers.compressRatio = apvts.getRawParameterValue(ParamIDs::masterParam("compress", "ratio"));
+    masterParamPointers.compressAttack = apvts.getRawParameterValue(ParamIDs::masterParam("compress", "attack"));
+    masterParamPointers.compressRelease = apvts.getRawParameterValue(ParamIDs::masterParam("compress", "release"));
+    masterParamPointers.compressGain = apvts.getRawParameterValue(ParamIDs::masterParam("compress", "gain"));
+
+    masterParamPointers.boostThreshold = apvts.getRawParameterValue(ParamIDs::masterParam("boost", "threshold"));
+    masterParamPointers.boostRatio = apvts.getRawParameterValue(ParamIDs::masterParam("boost", "ratio"));
+    masterParamPointers.boostAttack = apvts.getRawParameterValue(ParamIDs::masterParam("boost", "attack"));
+    masterParamPointers.boostRelease = apvts.getRawParameterValue(ParamIDs::masterParam("boost", "release"));
+    masterParamPointers.boostGain = apvts.getRawParameterValue(ParamIDs::masterParam("boost", "gain"));
+
+    soloParam = apvts.getRawParameterValue(ParamIDs::solo);
+    masterPrePostParam = apvts.getRawParameterValue(ParamIDs::masterPrePost);
+    crossoverLowMidParam = apvts.getRawParameterValue(ParamIDs::crossoverLowMid);
+    crossoverMidHighParam = apvts.getRawParameterValue(ParamIDs::crossoverMidHigh);
+
+    updateParametersFromState(); // push the parameter defaults into the DSP right away
 }
 
 BanquiseAudioProcessor::~BanquiseAudioProcessor()
@@ -61,37 +82,37 @@ int BanquiseAudioProcessor::getCurrentProgram()
     return 0;
 }
 
-void BanquiseAudioProcessor::setCurrentProgram (int)
+void BanquiseAudioProcessor::setCurrentProgram(int)
 {
 }
 
-const juce::String BanquiseAudioProcessor::getProgramName (int)
+const juce::String BanquiseAudioProcessor::getProgramName(int)
 {
     return {};
 }
 
-void BanquiseAudioProcessor::changeProgramName (int, const juce::String&)
+void BanquiseAudioProcessor::changeProgramName(int, const juce::String &)
 {
 }
 
-void BanquiseAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
+void BanquiseAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
     juce::dsp::ProcessSpec spec;
     spec.sampleRate = sampleRate;
-    spec.maximumBlockSize = (juce::uint32) samplesPerBlock;
-    spec.numChannels = (juce::uint32) getTotalNumOutputChannels();
+    spec.maximumBlockSize = (juce::uint32)samplesPerBlock;
+    spec.numChannels = (juce::uint32)getTotalNumOutputChannels();
 
-    for (auto& band : bands)
-        band.prepare (spec);
+    for (auto &band : bands)
+        band.prepare(spec);
 
-    masterComp.prepare (spec);
+    masterComp.prepare(spec);
 
-    splitter.prepare (spec);
+    splitter.prepare(spec);
 
     const auto numChannels = getTotalNumOutputChannels();
-    lowBuffer.setSize (numChannels, samplesPerBlock);
-    midBuffer.setSize (numChannels, samplesPerBlock);
-    highBuffer.setSize (numChannels, samplesPerBlock);
+    lowBuffer.setSize(numChannels, samplesPerBlock);
+    midBuffer.setSize(numChannels, samplesPerBlock);
+    highBuffer.setSize(numChannels, samplesPerBlock);
 }
 
 void BanquiseAudioProcessor::releaseResources()
@@ -99,10 +120,9 @@ void BanquiseAudioProcessor::releaseResources()
 }
 
 #ifndef JucePlugin_PreferredChannelConfigurations
-bool BanquiseAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+bool BanquiseAudioProcessor::isBusesLayoutSupported(const BusesLayout &layouts) const
 {
-    if (layouts.getMainOutputChannelSet() != juce::AudioChannelSet::mono()
-     && layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo())
+    if (layouts.getMainOutputChannelSet() != juce::AudioChannelSet::mono() && layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo())
         return false;
 
     if (layouts.getMainOutputChannelSet() != layouts.getMainInputChannelSet())
@@ -112,64 +132,91 @@ bool BanquiseAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts)
 }
 #endif
 
-void BanquiseAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+void BanquiseAudioProcessor::updateParametersFromState()
+{
+    for (int band = 0; band < 3; ++band)
+    {
+        auto &p = bandParamPointers[(size_t)band];
+
+        bands[(size_t)band].setCompressParameters(p.compressThreshold->load(), p.compressRatio->load(),
+                                                  p.compressAttack->load(), p.compressRelease->load(),
+                                                  p.compressGain->load());
+
+        bands[(size_t)band].setBoostParameters(p.boostThreshold->load(), p.boostRatio->load(),
+                                               p.boostAttack->load(), p.boostRelease->load(),
+                                               p.boostGain->load());
+    }
+
+    masterComp.setCompressParameters(masterParamPointers.compressThreshold->load(), masterParamPointers.compressRatio->load(),
+                                     masterParamPointers.compressAttack->load(), masterParamPointers.compressRelease->load(),
+                                     masterParamPointers.compressGain->load());
+
+    masterComp.setBoostParameters(masterParamPointers.boostThreshold->load(), masterParamPointers.boostRatio->load(),
+                                  masterParamPointers.boostAttack->load(), masterParamPointers.boostRelease->load(),
+                                  masterParamPointers.boostGain->load());
+
+    // Choice params: index 0 = "Pre", 1 = "Post".
+    const int prePostIndex = (int)masterPrePostParam->load();
+    masterComp.setPrePost(prePostIndex == 0 ? MasterCompressor::PrePost::Pre : MasterCompressor::PrePost::Post);
+
+    // Choice params: index 0 = "None", 1/2/3 = Low/Mid/High -> map to -1/0/1/2.
+    const int soloIndex = (int)soloParam->load();
+    soloedBand = soloIndex - 1;
+
+    splitter.setCrossoverFrequencies(crossoverLowMidParam->load(), crossoverMidHighParam->load());
+}
+
+void BanquiseAudioProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &)
 {
     juce::ScopedNoDenormals noDenormals;
 
-    auto totalNumInputChannels  = getTotalNumInputChannels();
+    auto totalNumInputChannels = getTotalNumInputChannels();
     auto totalNumOutputChannels = getTotalNumOutputChannels();
 
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
-        buffer.clear (i, 0, buffer.getNumSamples());
+        buffer.clear(i, 0, buffer.getNumSamples());
 
-    // TEMPORARY : crossover split -> per-band Compress+Boost -> sum,
-    // with MasterCompressor applied either before the split or after the
-    // sum depending on its PrePost mode.
-    juce::dsp::AudioBlock<float> inputBlock (buffer);
+    updateParametersFromState();
 
-    // if Master is on pre-mode : apply compression BEFORE the band splitting
+    juce::dsp::AudioBlock<float> inputBlock(buffer);
+
     if (masterComp.getPrePost() == MasterCompressor::PrePost::Pre)
-        masterComp.process (inputBlock);
+        masterComp.process(inputBlock);
 
-    // Band splitting
-    auto lowBlock  = juce::dsp::AudioBlock<float> (lowBuffer).getSubBlock (0, (size_t) buffer.getNumSamples());
-    auto midBlock  = juce::dsp::AudioBlock<float> (midBuffer).getSubBlock (0, (size_t) buffer.getNumSamples());
-    auto highBlock = juce::dsp::AudioBlock<float> (highBuffer).getSubBlock (0, (size_t) buffer.getNumSamples());
+    auto lowBlock = juce::dsp::AudioBlock<float>(lowBuffer).getSubBlock(0, (size_t)buffer.getNumSamples());
+    auto midBlock = juce::dsp::AudioBlock<float>(midBuffer).getSubBlock(0, (size_t)buffer.getNumSamples());
+    auto highBlock = juce::dsp::AudioBlock<float>(highBuffer).getSubBlock(0, (size_t)buffer.getNumSamples());
 
-    splitter.process (inputBlock, lowBlock, midBlock, highBlock);
+    splitter.process(inputBlock, lowBlock, midBlock, highBlock);
 
-    // Processing the bands
-    bands[Low].process (lowBlock);
-    bands[Mid].process (midBlock);
-    bands[High].process (highBlock);
+    bands[Low].process(lowBlock);
+    bands[Mid].process(midBlock);
+    bands[High].process(highBlock);
 
     buffer.clear();
 
-    // Solo block
-    // -1 : no bands soloed
-    // 0 : low
-    // 1 : mid
-    // 2 : high
+    // Exclusive solo: if a band is soloed, only its signal reaches the sum.
+    // Otherwise all 3 bands contribute normally.
     if (soloedBand == -1)
     {
         for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
         {
-            buffer.addFrom (ch, 0, lowBuffer,  ch, 0, buffer.getNumSamples());
-            buffer.addFrom (ch, 0, midBuffer,  ch, 0, buffer.getNumSamples());
-            buffer.addFrom (ch, 0, highBuffer, ch, 0, buffer.getNumSamples());
+            buffer.addFrom(ch, 0, lowBuffer, ch, 0, buffer.getNumSamples());
+            buffer.addFrom(ch, 0, midBuffer, ch, 0, buffer.getNumSamples());
+            buffer.addFrom(ch, 0, highBuffer, ch, 0, buffer.getNumSamples());
         }
     }
     else
     {
-        auto& soloSource = (soloedBand == Low) ? lowBuffer : (soloedBand == Mid) ? midBuffer : highBuffer;
+        auto &soloSource = (soloedBand == Low) ? lowBuffer : (soloedBand == Mid) ? midBuffer
+                                                                                 : highBuffer;
 
         for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
-            buffer.addFrom (ch, 0, soloSource, ch, 0, buffer.getNumSamples());
+            buffer.addFrom(ch, 0, soloSource, ch, 0, buffer.getNumSamples());
     }
 
-    // If Master is on post mode : apply compression AFTER the bands are summed back
     if (masterComp.getPrePost() == MasterCompressor::PrePost::Post)
-        masterComp.process (inputBlock);
+        masterComp.process(inputBlock); // inputBlock aliases buffer, now holds the summed result
 }
 
 bool BanquiseAudioProcessor::hasEditor() const
@@ -177,22 +224,25 @@ bool BanquiseAudioProcessor::hasEditor() const
     return true;
 }
 
-juce::AudioProcessorEditor* BanquiseAudioProcessor::createEditor()
+juce::AudioProcessorEditor *BanquiseAudioProcessor::createEditor()
 {
-    return new BanquiseAudioProcessorEditor (*this);
+    return new BanquiseAudioProcessorEditor(*this);
 }
 
-void BanquiseAudioProcessor::getStateInformation (juce::MemoryBlock&)
+void BanquiseAudioProcessor::getStateInformation(juce::MemoryBlock &destData)
 {
-    // TODO: serialize APVTS state once parameters exist.
+    if (auto state = apvts.copyState(); auto xml = state.createXml())
+        copyXmlToBinary(*xml, destData);
 }
 
-void BanquiseAudioProcessor::setStateInformation (const void*, int)
+void BanquiseAudioProcessor::setStateInformation(const void *data, int sizeInBytes)
 {
-    // TODO: restore APVTS state once parameters exist.
+    if (auto xml = getXmlFromBinary(data, sizeInBytes))
+        if (xml->hasTagName(apvts.state.getType()))
+            apvts.replaceState(juce::ValueTree::fromXml(*xml));
 }
 
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
+juce::AudioProcessor *JUCE_CALLTYPE createPluginFilter()
 {
     return new BanquiseAudioProcessor();
 }

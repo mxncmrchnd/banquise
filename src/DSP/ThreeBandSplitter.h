@@ -8,8 +8,6 @@ public:
     void prepare (const juce::dsp::ProcessSpec& spec);
     void reset();
 
-    // midHighHz must be greater than lowMidHz — no enforcement here yet
-    // (TODO: add the same kind of hard constraint we're planning for the Compress/Boost threshold padding, once this is driven by APVTS).
     void setCrossoverFrequencies (float lowMidHz, float midHighHz);
 
     float getLowMidFrequency() const  { return lowMidFreq; }
@@ -21,12 +19,15 @@ public:
                   juce::dsp::AudioBlock<float>& highBlock);
 
 private:
-    // First split: low vs. everything above it.
+    // First split : low vs. everything above it.
     juce::dsp::LinkwitzRileyFilter<float> lowMidLowPass, lowMidHighPass;
 
-    // Second split: applied to the "everything above lowMidFreq" signal, dividing it into mid vs. high.
+    // Second split : applied to the "everything above lowMidFreq" signal, dividing it into mid vs. high.
     juce::dsp::LinkwitzRileyFilter<float> midHighLowPass, midHighHighPass;
 
     float lowMidFreq  = 200.0f;
     float midHighFreq = 2000.0f;
+
+    // TODO: tune by ear once the GUI exists.
+    static constexpr float minCrossoverRatio = 1.26f;
 };
