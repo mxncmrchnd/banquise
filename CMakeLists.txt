@@ -25,7 +25,8 @@ target_sources(Banquise
         src/PluginProcessor.cpp
         src/DSP/CompressorStage.cpp
         src/DSP/BandCompressor.cpp
-        src/DSP/MasterCompressor.cpp)
+        src/DSP/MasterCompressor.cpp
+        src/DSP/ThreeBandSplitter.cpp)
 
 target_compile_definitions(Banquise
     PUBLIC

@@ -3,6 +3,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_dsp/juce_dsp.h>
 #include "DSP/BandCompressor.h"
+#include "DSP/ThreeBandSplitter.h"
 
 class BanquiseAudioProcessor : public juce::AudioProcessor
 {
@@ -39,10 +40,17 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     // TEMPORARY: exposed for quick manual testing before APVTS/GUI exist.
-    // Full range, no crossover yet — just confirming the downward
-    // compressor sounds/behaves correctly.
+    // No longer used in processBlock (superseded by the crossover split
+    // below) — kept around until the 3 real per-band BandCompressors are
+    // wired in next.
     BandCompressor testBand;
 
 private:
+    // TEMPORARY test wiring: split -> sum, no compression yet. Verifies the
+    // crossover reconstructs a flat/transparent signal before BandCompressors
+    // are inserted between split and sum.
+    ThreeBandSplitter splitter;
+    juce::AudioBuffer<float> lowBuffer, midBuffer, highBuffer;
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BanquiseAudioProcessor)
 };
