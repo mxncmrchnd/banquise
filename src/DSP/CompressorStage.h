@@ -20,18 +20,32 @@ public:
 
     void process (juce::dsp::AudioBlock<float>& block);
 
+    float getCurrentGainDb() const { return currentGainDb.load(); }
+
 private:
     Direction direction;
 
-    // TODO: juce::dsp::Compressor only implements downward compression.
-    // For Direction::Downward this can wrap juce::dsp::Compressor directly.
-    // For Direction::Upward, a custom envelope follower + gain computer
-    // will be needed (see notes from design discussion).
     juce::dsp::Compressor<float> compressor;
+    juce::dsp::Gain<float> makeupGain;
 
     float thresholdDb = -24.0f;
     float ratio = 2.0f;
     float attackMs = 10.0f;
     float releaseMs = 100.0f;
     float makeupGainDb = 0.0f;
+
+    std::atomic<float> currentGainDb { 0.0f };
+
+    // --- Upward-only state: custom envelope follower ---
+    double sampleRate = 44100.0;
+    float attackCoeff = 0.0f;
+    float releaseCoeff = 0.0f;
+    float envelopeDb = -100.0f; // running envelope level, stereo-linked (one value across all channels)
+
+    static constexpr float maxBoostDb = 9.0f;
+
+    static constexpr float silenceFloorDb = -70.0f;
+
+    void updateEnvelopeCoefficients();
+    void processUpward (juce::dsp::AudioBlock<float>& block);
 };

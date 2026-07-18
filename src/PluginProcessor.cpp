@@ -11,11 +11,13 @@ BanquiseAudioProcessor::BanquiseAudioProcessor()
                        #endif
                          )
 {
-    // TEMPORARY hardcoded test values — replace with APVTS-driven parameters
-    // once the parameter layout is in place. -18dB threshold, 4:1 ratio,
-    // fairly fast attack/release, no makeup gain yet so the effect is audible
-    // as gain reduction rather than being masked by makeup.
+    // TEMPORARY hardcoded test values — replace with APVTS-driven parameters once the parameter layout is in place.
+
+    // Compress: -18dB threshold, 4:1 ratio, fairly fast attack/release
     testBand.setCompressParameters (-18.0f, 4.0f, 10.0f, 100.0f, 0.0f);
+
+    // Boost: -40dB threshold, 3:1 ratio, slower attack/release
+    testBand.setBoostParameters (-40.0f, 3.0f, 30.0f, 200.0f, 0.0f);
 }
 
 BanquiseAudioProcessor::~BanquiseAudioProcessor()
@@ -124,9 +126,10 @@ void BanquiseAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear (i, 0, buffer.getNumSamples());
 
-    // TEMPORARY: full-range, no crossover split yet. Just the downward
-    // Compress stage running on the whole signal, to verify it behaves
-    // correctly before wiring the band split / Boost stage / master.
+    // TEMPORARY: full-range, no crossover split yet. Runs Compress then
+    // Boost (BandCompressor's internal order) on the whole signal, to
+    // verify both directions behave correctly before wiring the band
+    // split / master stage / solo logic.
     juce::dsp::AudioBlock<float> block (buffer);
     testBand.process (block);
 }
