@@ -11,8 +11,13 @@ public:
     BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse);
     ~BandStrip() override;
 
-    void paint(juce::Graphics& g) override;
+    void paint(juce::Graphics &g) override;
     void resized() override;
+
+    static constexpr int nameLabelHeight = 20;
+    static constexpr int soloHeight = 26;
+    static constexpr int sectionGap = 4;
+    static constexpr int preferredHeight = nameLabelHeight + StageSection::preferredHeight * 2 + sectionGap + soloHeight;
 
 private:
     void timerCallback() override;
@@ -27,7 +32,6 @@ private:
     StageSection boostSection;
     juce::TextButton soloButton;
 
-    // TODO: worth sharing this constant from a single place if it needs to change.
     static constexpr float thresholdPaddingDb = 6.0f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BandStrip)

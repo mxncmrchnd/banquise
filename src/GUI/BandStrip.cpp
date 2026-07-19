@@ -7,8 +7,6 @@ BandStrip::BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse)
       compressSection(processor.apvts, "band_" + ParamIDs::bandName(bandIndex) + "_compress", "Compress"),
       boostSection(processor.apvts, "band_" + ParamIDs::bandName(bandIndex) + "_boost", "Boost")
 {
-    setOpaque(true);
-    
     bandNameLabel.setText(ParamIDs::bandName(bandIndex).toUpperCase(), juce::dontSendNotification);
     bandNameLabel.setJustificationType(juce::Justification::centred);
     addAndMakeVisible(bandNameLabel);
@@ -18,7 +16,7 @@ BandStrip::BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse)
     addAndMakeVisible(boostSection);
 
     soloButton.setButtonText("Solo");
-    soloButton.setClickingTogglesState(false);
+    soloButton.setClickingTogglesState(false); // state is driven by the shared param, not the button itself
     soloButton.onClick = [this]
     { soloButtonClicked(); };
     addAndMakeVisible(soloButton);
@@ -28,17 +26,24 @@ BandStrip::BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse)
 
     boostThresholdSlider.onValueChange = [&compressThresholdSlider, &boostThresholdSlider]
     {
-        const double maxAllowed = compressThresholdSlider.getValue() - thresholdPaddingDb;
-        if (boostThresholdSlider.getValue() > maxAllowed)
-            boostThresholdSlider.setValue(maxAllowed, juce::sendNotificationSync);
+        const double preserved = compressThresholdSlider.getValue();
+        compressThresholdSlider.setRange(boostThresholdSlider.getValue() + thresholdPaddingDb,
+                                         compressThresholdSlider.getMaximum(),
+                                         compressThresholdSlider.getInterval());
+        compressThresholdSlider.setValue(preserved, juce::dontSendNotification);
     };
 
     compressThresholdSlider.onValueChange = [&compressThresholdSlider, &boostThresholdSlider]
     {
-        const double minAllowed = boostThresholdSlider.getValue() + thresholdPaddingDb;
-        if (compressThresholdSlider.getValue() < minAllowed)
-            compressThresholdSlider.setValue(minAllowed, juce::sendNotificationSync);
+        const double preserved = boostThresholdSlider.getValue();
+        boostThresholdSlider.setRange(boostThresholdSlider.getMinimum(),
+                                      compressThresholdSlider.getValue() - thresholdPaddingDb,
+                                      boostThresholdSlider.getInterval());
+        boostThresholdSlider.setValue(preserved, juce::dontSendNotification);
     };
+
+    boostThresholdSlider.onValueChange();
+    compressThresholdSlider.onValueChange();
 
     startTimerHz(30);
 }
@@ -46,13 +51,6 @@ BandStrip::BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse)
 BandStrip::~BandStrip()
 {
     stopTimer();
-}
-
-void BandStrip::paint(juce::Graphics &g)
-{
-    g.fillAll(Theme::background);
-    g.setColour(Theme::label);
-    g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(1.0f), 4.0f, 1.5f);
 }
 
 void BandStrip::soloButtonClicked()
@@ -82,19 +80,25 @@ void BandStrip::timerCallback()
     soloButton.setColour(juce::TextButton::textColourOffId, isThisSoloed ? Theme::surfaceDarkest : Theme::label);
 }
 
+void BandStrip::paint(juce::Graphics &g)
+{
+    g.setColour(Theme::label);
+    g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(1.0f), 4.0f, 1.5f);
+}
+
 void BandStrip::resized()
 {
     auto bounds = getLocalBounds();
 
-    bandNameLabel.setBounds(bounds.removeFromTop(24));
+    bandNameLabel.setBounds(bounds.removeFromTop(nameLabelHeight));
 
-    auto soloArea = bounds.removeFromBottom(30);
+    auto soloArea = bounds.removeFromBottom(soloHeight);
     soloButton.setBounds(soloArea.reduced(40, 2));
 
-    auto meterArea = bounds.removeFromLeft(50);
-    meter.setBounds(meterArea.reduced(4));
+    auto meterArea = bounds.removeFromLeft(42);
+    meter.setBounds(meterArea.reduced(3));
 
-    auto compressArea = bounds.removeFromTop(bounds.getHeight() / 2);
-    compressSection.setBounds(compressArea.reduced(2));
-    boostSection.setBounds(bounds.reduced(2));
+    compressSection.setBounds(bounds.removeFromTop(StageSection::preferredHeight).reduced(2, 0));
+    bounds.removeFromTop(sectionGap);
+    boostSection.setBounds(bounds.removeFromTop(StageSection::preferredHeight).reduced(2, 0));
 }
