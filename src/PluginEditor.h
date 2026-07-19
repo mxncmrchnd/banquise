@@ -3,7 +3,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "PluginProcessor.h"
 #include "GUI/BanquiseLookAndFeel.h"
-#include "GUI/BandMeter.h"
+#include "GUI/BandStrip.h"
 
 class BanquiseAudioProcessorEditor : public juce::AudioProcessorEditor
 {
@@ -19,14 +19,10 @@ private:
 
     BanquiseLookAndFeel lookAndFeel;
 
-    // TEMPORARY: throwaway slider to visually validate the LookAndFeel
-    // before building the real per-band strip components.
-    juce::Slider testKnob;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> testKnobAttachment;
-
-    // TEMPORARY: throwaway meter, same purpose — validate BandMeter in
-    // isolation against the Low band before wiring the real 4-strip layout.
-    BandMeter testMeter { audioProcessor.bands[BanquiseAudioProcessor::Low] };
+    // TODO: MASTER strip not built yet — this is Low/Mid/High only.
+    BandStrip lowStrip;
+    BandStrip midStrip;
+    BandStrip highStrip;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BanquiseAudioProcessorEditor)
 };

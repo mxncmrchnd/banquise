@@ -17,11 +17,12 @@ void BandCompressor::reset()
 void BandCompressor::setCompressParameters(float thresholdDb, float ratio, float attackMs,
                                            float releaseMs, float makeupGainDb)
 {
-    compressParams = {thresholdDb, ratio, attackMs, releaseMs, makeupGainDb};
+    const float structuralMin = floorDb + thresholdPaddingDb;
+    const float dynamicMin = boostParams.thresholdDb + thresholdPaddingDb;
+    const float effectiveMin = juce::jmax(structuralMin, dynamicMin);
 
-    const float maxBoostThreshold = compressParams.thresholdDb - thresholdPaddingDb;
-    if (boostParams.thresholdDb > maxBoostThreshold)
-        boostParams.thresholdDb = maxBoostThreshold;
+    compressParams = {juce::jlimit(effectiveMin, ceilingDb, thresholdDb),
+                      ratio, attackMs, releaseMs, makeupGainDb};
 
     applyBothStages();
 }
@@ -29,11 +30,12 @@ void BandCompressor::setCompressParameters(float thresholdDb, float ratio, float
 void BandCompressor::setBoostParameters(float thresholdDb, float ratio, float attackMs,
                                         float releaseMs, float makeupGainDb)
 {
-    boostParams = {thresholdDb, ratio, attackMs, releaseMs, makeupGainDb};
+    const float structuralMax = ceilingDb - thresholdPaddingDb;
+    const float dynamicMax = compressParams.thresholdDb - thresholdPaddingDb;
+    const float effectiveMax = juce::jmin(structuralMax, dynamicMax);
 
-    const float minCompressThreshold = boostParams.thresholdDb + thresholdPaddingDb;
-    if (compressParams.thresholdDb < minCompressThreshold)
-        compressParams.thresholdDb = minCompressThreshold;
+    boostParams = {juce::jlimit(floorDb, effectiveMax, thresholdDb),
+                   ratio, attackMs, releaseMs, makeupGainDb};
 
     applyBothStages();
 }
@@ -61,8 +63,6 @@ void BandCompressor::process(juce::dsp::AudioBlock<float> &block)
 
 void BandCompressor::updateLevel(std::atomic<float> &target, const juce::dsp::AudioBlock<float> &block)
 {
-    // TODO: replace with a real peak/RMS follower with attack/release smoothing
-    // suitable for driving the pre/post meter in the editor.
     float peak = 0.0f;
 
     for (size_t ch = 0; ch < block.getNumChannels(); ++ch)

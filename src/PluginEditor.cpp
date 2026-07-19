@@ -1,21 +1,19 @@
 #include "PluginEditor.h"
-#include "Parameters.h"
 
 BanquiseAudioProcessorEditor::BanquiseAudioProcessorEditor (BanquiseAudioProcessor& p)
-    : AudioProcessorEditor (&p), audioProcessor (p)
+    : AudioProcessorEditor (&p), audioProcessor (p),
+      lowStrip  (audioProcessor, BanquiseAudioProcessor::Low),
+      midStrip  (audioProcessor, BanquiseAudioProcessor::Mid),
+      highStrip (audioProcessor, BanquiseAudioProcessor::High)
 {
     setLookAndFeel (&lookAndFeel);
 
-    testKnob.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    testKnob.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 80, 20);
-    addAndMakeVisible (testKnob);
+    addAndMakeVisible (lowStrip);
+    addAndMakeVisible (midStrip);
+    addAndMakeVisible (highStrip);
 
-    testKnobAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (
-        audioProcessor.apvts, ParamIDs::bandParam (ParamIDs::Low, "compress", "threshold"), testKnob);
-
-    addAndMakeVisible (testMeter);
-
-    setSize (400, 300);
+    // TODO: widen once the MASTER strip is added alongside these 3.
+    setSize (900, 500);
 }
 
 BanquiseAudioProcessorEditor::~BanquiseAudioProcessorEditor()
@@ -31,6 +29,9 @@ void BanquiseAudioProcessorEditor::paint (juce::Graphics& g)
 void BanquiseAudioProcessorEditor::resized()
 {
     auto bounds = getLocalBounds();
-    testMeter.setBounds (bounds.removeFromLeft (60).reduced (4));
-    testKnob.setBounds (bounds.withSizeKeepingCentre (120, 140));
+    const int stripWidth = bounds.getWidth() / 3;
+
+    lowStrip.setBounds  (bounds.removeFromLeft (stripWidth).reduced (4));
+    midStrip.setBounds  (bounds.removeFromLeft (stripWidth).reduced (4));
+    highStrip.setBounds (bounds.reduced (4));
 }
