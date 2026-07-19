@@ -29,6 +29,7 @@ target_sources(Banquise
         src/PluginEditor.cpp
         src/PluginProcessor.cpp
         src/ParameterLayout.cpp
+        src/GUI/BanquiseLookAndFeel.cpp
         src/DSP/CompressorStage.cpp
         src/DSP/BandCompressor.cpp
         src/DSP/MasterCompressor.cpp
