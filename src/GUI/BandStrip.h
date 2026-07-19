@@ -3,6 +3,7 @@
 #include "../PluginProcessor.h"
 #include "BandMeter.h"
 #include "StageSection.h"
+#include "LabeledKnob.h"
 
 class BandStrip : public juce::Component,
                   private juce::Timer
@@ -15,9 +16,10 @@ public:
     void resized() override;
 
     static constexpr int nameLabelHeight = 20;
+    static constexpr int gainRowHeight = StageSection::rowHeight;
     static constexpr int soloHeight = 26;
     static constexpr int sectionGap = 4;
-    static constexpr int preferredHeight = nameLabelHeight + StageSection::preferredHeight * 2 + sectionGap + soloHeight;
+    static constexpr int preferredHeight = nameLabelHeight + StageSection::preferredHeight * 2 + sectionGap * 2 + gainRowHeight + soloHeight;
 
 private:
     void timerCallback() override;
@@ -30,6 +32,7 @@ private:
     BandMeter meter;
     StageSection compressSection;
     StageSection boostSection;
+    LabeledKnob gainKnob;
     juce::TextButton soloButton;
 
     static constexpr float thresholdPaddingDb = 6.0f;

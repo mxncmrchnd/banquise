@@ -2,8 +2,15 @@ cmake_minimum_required(VERSION 3.22)
 
 project(Banquise VERSION 0.0.1)
 
-set(JUCE_DIR "D:/JUCE" CACHE PATH "Path to JUCE")
-add_subdirectory(${JUCE_DIR} JUCE)
+include(FetchContent)
+FetchContent_Declare(
+    juce
+    GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+    GIT_TAG 8.0.8
+    GIT_SHALLOW TRUE
+    UPDATE_DISCONNECTED TRUE
+)
+FetchContent_MakeAvailable(juce)
 
 juce_add_plugin(Banquise
     VERSION 0.0.1
@@ -55,5 +62,4 @@ target_link_libraries(Banquise
         juce::juce_dsp
     PUBLIC
         juce::juce_recommended_config_flags
-        juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)

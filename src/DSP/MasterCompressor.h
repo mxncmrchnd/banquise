@@ -14,20 +14,22 @@ public:
 
     MasterCompressor();
 
-    void prepare (const juce::dsp::ProcessSpec& spec);
+    void prepare(const juce::dsp::ProcessSpec &spec);
     void reset();
 
-    void setCompressParameters (float thresholdDb, float ratio, float attackMs, float releaseMs, float makeupGainDb);
-    void setBoostParameters (float thresholdDb, float ratio, float attackMs, float releaseMs, float makeupGainDb);
+    void setCompressParameters(float thresholdDb, float ratio, float attackMs, float releaseMs);
+    void setBoostParameters(float thresholdDb, float ratio, float attackMs, float releaseMs);
+    void setGainDb(float gainDb);
 
-    void setPrePost (PrePost newMode) { mode = newMode; }
+    void setPrePost(PrePost newMode) { mode = newMode; }
     PrePost getPrePost() const { return mode; }
 
-    void process (juce::dsp::AudioBlock<float>& block);
+    void process(juce::dsp::AudioBlock<float> &block);
 
 private:
-    CompressorStage compressStage { CompressorStage::Direction::Downward };
-    CompressorStage boostStage    { CompressorStage::Direction::Upward };
+    CompressorStage compressStage{CompressorStage::Direction::Downward};
+    CompressorStage boostStage{CompressorStage::Direction::Upward};
+    juce::dsp::Gain<float> gain;
 
     PrePost mode = PrePost::Post;
 };

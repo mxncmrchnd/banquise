@@ -6,49 +6,56 @@ void BandCompressor::prepare(const juce::dsp::ProcessSpec &spec)
 {
     compressStage.prepare(spec);
     boostStage.prepare(spec);
+
+    gain.prepare(spec);
+    gain.setRampDurationSeconds(0.02);
 }
 
 void BandCompressor::reset()
 {
     compressStage.reset();
     boostStage.reset();
+    gain.reset();
 }
 
 void BandCompressor::setCompressParameters(float thresholdDb, float ratio, float attackMs,
-                                           float releaseMs, float makeupGainDb)
+                                           float releaseMs)
 {
     const float structuralMin = floorDb + thresholdPaddingDb;
     const float dynamicMin = boostParams.thresholdDb + thresholdPaddingDb;
     const float effectiveMin = juce::jmax(structuralMin, dynamicMin);
 
     compressParams = {juce::jlimit(effectiveMin, ceilingDb, thresholdDb),
-                      ratio, attackMs, releaseMs, makeupGainDb};
+                      ratio, attackMs, releaseMs};
 
     applyBothStages();
 }
 
 void BandCompressor::setBoostParameters(float thresholdDb, float ratio, float attackMs,
-                                        float releaseMs, float makeupGainDb)
+                                        float releaseMs)
 {
     const float structuralMax = ceilingDb - thresholdPaddingDb;
     const float dynamicMax = compressParams.thresholdDb - thresholdPaddingDb;
     const float effectiveMax = juce::jmin(structuralMax, dynamicMax);
 
     boostParams = {juce::jlimit(floorDb, effectiveMax, thresholdDb),
-                   ratio, attackMs, releaseMs, makeupGainDb};
+                   ratio, attackMs, releaseMs};
 
     applyBothStages();
+}
+
+void BandCompressor::setGainDb(float gainDb)
+{
+    gain.setGainDecibels(gainDb);
 }
 
 void BandCompressor::applyBothStages()
 {
     compressStage.setParameters(compressParams.thresholdDb, compressParams.ratio,
-                                compressParams.attackMs, compressParams.releaseMs,
-                                compressParams.makeupGainDb);
+                                compressParams.attackMs, compressParams.releaseMs);
 
     boostStage.setParameters(boostParams.thresholdDb, boostParams.ratio,
-                             boostParams.attackMs, boostParams.releaseMs,
-                             boostParams.makeupGainDb);
+                             boostParams.attackMs, boostParams.releaseMs);
 }
 
 void BandCompressor::process(juce::dsp::AudioBlock<float> &block)
@@ -59,6 +66,9 @@ void BandCompressor::process(juce::dsp::AudioBlock<float> &block)
     boostStage.process(block);
 
     updateLevel(postLevel, block);
+
+    juce::dsp::ProcessContextReplacing<float> gainContext(block);
+    gain.process(gainContext);
 }
 
 void BandCompressor::updateLevel(std::atomic<float> &target, const juce::dsp::AudioBlock<float> &block)

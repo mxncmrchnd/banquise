@@ -10,30 +10,30 @@ BanquiseAudioProcessor::BanquiseAudioProcessor()
     {
         auto &p = bandParamPointers[(size_t)band];
 
-        p.compressThreshold = apvts.getRawParameterValue(ParamIDs::bandParam(band, "compress", "threshold"));
-        p.compressRatio = apvts.getRawParameterValue(ParamIDs::bandParam(band, "compress", "ratio"));
-        p.compressAttack = apvts.getRawParameterValue(ParamIDs::bandParam(band, "compress", "attack"));
-        p.compressRelease = apvts.getRawParameterValue(ParamIDs::bandParam(band, "compress", "release"));
-        p.compressGain = apvts.getRawParameterValue(ParamIDs::bandParam(band, "compress", "gain"));
+        p.compress.threshold = apvts.getRawParameterValue(ParamIDs::bandParam(band, "compress", "threshold"));
+        p.compress.ratio = apvts.getRawParameterValue(ParamIDs::bandParam(band, "compress", "ratio"));
+        p.compress.attack = apvts.getRawParameterValue(ParamIDs::bandParam(band, "compress", "attack"));
+        p.compress.release = apvts.getRawParameterValue(ParamIDs::bandParam(band, "compress", "release"));
 
-        p.boostThreshold = apvts.getRawParameterValue(ParamIDs::bandParam(band, "boost", "threshold"));
-        p.boostRatio = apvts.getRawParameterValue(ParamIDs::bandParam(band, "boost", "ratio"));
-        p.boostAttack = apvts.getRawParameterValue(ParamIDs::bandParam(band, "boost", "attack"));
-        p.boostRelease = apvts.getRawParameterValue(ParamIDs::bandParam(band, "boost", "release"));
-        p.boostGain = apvts.getRawParameterValue(ParamIDs::bandParam(band, "boost", "gain"));
+        p.boost.threshold = apvts.getRawParameterValue(ParamIDs::bandParam(band, "boost", "threshold"));
+        p.boost.ratio = apvts.getRawParameterValue(ParamIDs::bandParam(band, "boost", "ratio"));
+        p.boost.attack = apvts.getRawParameterValue(ParamIDs::bandParam(band, "boost", "attack"));
+        p.boost.release = apvts.getRawParameterValue(ParamIDs::bandParam(band, "boost", "release"));
+
+        p.gain = apvts.getRawParameterValue(ParamIDs::bandGainParam(band));
     }
 
-    masterParamPointers.compressThreshold = apvts.getRawParameterValue(ParamIDs::masterParam("compress", "threshold"));
-    masterParamPointers.compressRatio = apvts.getRawParameterValue(ParamIDs::masterParam("compress", "ratio"));
-    masterParamPointers.compressAttack = apvts.getRawParameterValue(ParamIDs::masterParam("compress", "attack"));
-    masterParamPointers.compressRelease = apvts.getRawParameterValue(ParamIDs::masterParam("compress", "release"));
-    masterParamPointers.compressGain = apvts.getRawParameterValue(ParamIDs::masterParam("compress", "gain"));
+    masterParamPointers.compress.threshold = apvts.getRawParameterValue(ParamIDs::masterParam("compress", "threshold"));
+    masterParamPointers.compress.ratio = apvts.getRawParameterValue(ParamIDs::masterParam("compress", "ratio"));
+    masterParamPointers.compress.attack = apvts.getRawParameterValue(ParamIDs::masterParam("compress", "attack"));
+    masterParamPointers.compress.release = apvts.getRawParameterValue(ParamIDs::masterParam("compress", "release"));
 
-    masterParamPointers.boostThreshold = apvts.getRawParameterValue(ParamIDs::masterParam("boost", "threshold"));
-    masterParamPointers.boostRatio = apvts.getRawParameterValue(ParamIDs::masterParam("boost", "ratio"));
-    masterParamPointers.boostAttack = apvts.getRawParameterValue(ParamIDs::masterParam("boost", "attack"));
-    masterParamPointers.boostRelease = apvts.getRawParameterValue(ParamIDs::masterParam("boost", "release"));
-    masterParamPointers.boostGain = apvts.getRawParameterValue(ParamIDs::masterParam("boost", "gain"));
+    masterParamPointers.boost.threshold = apvts.getRawParameterValue(ParamIDs::masterParam("boost", "threshold"));
+    masterParamPointers.boost.ratio = apvts.getRawParameterValue(ParamIDs::masterParam("boost", "ratio"));
+    masterParamPointers.boost.attack = apvts.getRawParameterValue(ParamIDs::masterParam("boost", "attack"));
+    masterParamPointers.boost.release = apvts.getRawParameterValue(ParamIDs::masterParam("boost", "release"));
+
+    masterParamPointers.gain = apvts.getRawParameterValue(ParamIDs::masterGain);
 
     soloParam = apvts.getRawParameterValue(ParamIDs::solo);
     masterPrePostParam = apvts.getRawParameterValue(ParamIDs::masterPrePost);
@@ -138,22 +138,22 @@ void BanquiseAudioProcessor::updateParametersFromState()
     {
         auto &p = bandParamPointers[(size_t)band];
 
-        bands[(size_t)band].setCompressParameters(p.compressThreshold->load(), p.compressRatio->load(),
-                                                  p.compressAttack->load(), p.compressRelease->load(),
-                                                  p.compressGain->load());
+        bands[(size_t)band].setCompressParameters(p.compress.threshold->load(), p.compress.ratio->load(),
+                                                  p.compress.attack->load(), p.compress.release->load());
 
-        bands[(size_t)band].setBoostParameters(p.boostThreshold->load(), p.boostRatio->load(),
-                                               p.boostAttack->load(), p.boostRelease->load(),
-                                               p.boostGain->load());
+        bands[(size_t)band].setBoostParameters(p.boost.threshold->load(), p.boost.ratio->load(),
+                                               p.boost.attack->load(), p.boost.release->load());
+
+        bands[(size_t)band].setGainDb(p.gain->load());
     }
 
-    masterComp.setCompressParameters(masterParamPointers.compressThreshold->load(), masterParamPointers.compressRatio->load(),
-                                     masterParamPointers.compressAttack->load(), masterParamPointers.compressRelease->load(),
-                                     masterParamPointers.compressGain->load());
+    masterComp.setCompressParameters(masterParamPointers.compress.threshold->load(), masterParamPointers.compress.ratio->load(),
+                                     masterParamPointers.compress.attack->load(), masterParamPointers.compress.release->load());
 
-    masterComp.setBoostParameters(masterParamPointers.boostThreshold->load(), masterParamPointers.boostRatio->load(),
-                                  masterParamPointers.boostAttack->load(), masterParamPointers.boostRelease->load(),
-                                  masterParamPointers.boostGain->load());
+    masterComp.setBoostParameters(masterParamPointers.boost.threshold->load(), masterParamPointers.boost.ratio->load(),
+                                  masterParamPointers.boost.attack->load(), masterParamPointers.boost.release->load());
+
+    masterComp.setGainDb(masterParamPointers.gain->load());
 
     // Choice params: index 0 = "Pre", 1 = "Post".
     const int prePostIndex = (int)masterPrePostParam->load();
@@ -195,8 +195,6 @@ void BanquiseAudioProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce
 
     buffer.clear();
 
-    // Exclusive solo: if a band is soloed, only its signal reaches the sum.
-    // Otherwise all 3 bands contribute normally.
     if (soloedBand == -1)
     {
         for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
@@ -216,7 +214,7 @@ void BanquiseAudioProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce
     }
 
     if (masterComp.getPrePost() == MasterCompressor::PrePost::Post)
-        masterComp.process(inputBlock); // inputBlock aliases buffer, now holds the summed result
+        masterComp.process(inputBlock);
 }
 
 bool BanquiseAudioProcessor::hasEditor() const

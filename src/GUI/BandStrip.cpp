@@ -5,7 +5,8 @@ BandStrip::BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse)
     : processor(processorToUse), bandIndex(bandIndexToUse),
       meter(processor.bands[(size_t)bandIndex]),
       compressSection(processor.apvts, "band_" + ParamIDs::bandName(bandIndex) + "_compress", "Compress"),
-      boostSection(processor.apvts, "band_" + ParamIDs::bandName(bandIndex) + "_boost", "Boost")
+      boostSection(processor.apvts, "band_" + ParamIDs::bandName(bandIndex) + "_boost", "Boost"),
+      gainKnob(processor.apvts, ParamIDs::bandGainParam(bandIndex), "Gain")
 {
     bandNameLabel.setText(ParamIDs::bandName(bandIndex).toUpperCase(), juce::dontSendNotification);
     bandNameLabel.setJustificationType(juce::Justification::centred);
@@ -14,6 +15,7 @@ BandStrip::BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse)
     addAndMakeVisible(meter);
     addAndMakeVisible(compressSection);
     addAndMakeVisible(boostSection);
+    addAndMakeVisible(gainKnob);
 
     soloButton.setButtonText("Solo");
     soloButton.setClickingTogglesState(false); // state is driven by the shared param, not the button itself
@@ -101,4 +103,8 @@ void BandStrip::resized()
     compressSection.setBounds(bounds.removeFromTop(StageSection::preferredHeight).reduced(2, 0));
     bounds.removeFromTop(sectionGap);
     boostSection.setBounds(bounds.removeFromTop(StageSection::preferredHeight).reduced(2, 0));
+    bounds.removeFromTop(sectionGap);
+
+    auto gainRow = bounds.removeFromTop(gainRowHeight);
+    gainKnob.setBounds(gainRow.withSizeKeepingCentre(juce::jmin(gainRow.getWidth(), 80), gainRowHeight));
 }

@@ -2,7 +2,6 @@
 
 #include <juce_core/juce_core.h>
 
-// Centralized parameter ID functions
 namespace ParamIDs
 {
     enum Band
@@ -28,7 +27,6 @@ namespace ParamIDs
         }
     }
 
-    // Example :  bandParam(Low, "compress", "threshold") -> "band_low_compress_threshold"
     inline juce::String bandParam(int bandIndex, const juce::String &stage, const juce::String &param)
     {
         return "band_" + bandName(bandIndex) + "_" + stage + "_" + param;
@@ -39,6 +37,12 @@ namespace ParamIDs
         return "master_" + stage + "_" + param;
     }
 
+    inline juce::String bandGainParam(int bandIndex)
+    {
+        return "band_" + bandName(bandIndex) + "_gain";
+    }
+
+    static const juce::String masterGain = "master_gain";
     static const juce::String solo = "solo";
     static const juce::String masterPrePost = "master_prepost";
     static const juce::String crossoverLowMid = "crossover_low_mid";
