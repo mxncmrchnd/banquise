@@ -55,11 +55,23 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterLayout::create()
                         "band_" + ParamIDs::bandName (band) + "_boost",
                         displayName + " Boost",
                         -40.0f);
+
+        // Per-band overall makeup gain (separate from the compress/boost stage gains above)
+        layout.add (std::make_unique<Param> (
+            juce::ParameterID { ParamIDs::bandGainParam (band), 1 }, displayName + " Gain",
+            Range { -24.0f, 24.0f, 0.1f }, 0.0f,
+            juce::AudioParameterFloatAttributes().withLabel ("dB")));
     }
 
     // Master compress + boost
     addStageParams (layout, "master_compress", "Master Compress", -6.0f);
     addStageParams (layout, "master_boost", "Master Boost", -50.0f);
+
+    // Master overall makeup gain
+    layout.add (std::make_unique<Param> (
+        juce::ParameterID { ParamIDs::masterGain, 1 }, "Master Gain",
+        Range { -24.0f, 24.0f, 0.1f }, 0.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("dB")));
 
     // Master pre/post
     layout.add (std::make_unique<juce::AudioParameterChoice> (

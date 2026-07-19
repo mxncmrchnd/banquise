@@ -2,15 +2,8 @@ cmake_minimum_required(VERSION 3.22)
 
 project(Banquise VERSION 0.0.1)
 
-include(FetchContent)
-FetchContent_Declare(
-    juce
-    GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
-    GIT_TAG 8.0.8
-    GIT_SHALLOW TRUE
-    UPDATE_DISCONNECTED TRUE
-)
-FetchContent_MakeAvailable(juce)
+set(JUCE_DIR "D:/JUCE" CACHE PATH "Path to JUCE")
+add_subdirectory(${JUCE_DIR} JUCE)
 
 juce_add_plugin(Banquise
     VERSION 0.0.1
@@ -26,10 +19,16 @@ juce_add_plugin(Banquise
     FORMATS VST3 Standalone
     PRODUCT_NAME "Banquise")
 
-juce_add_binary_data(BanquiseAssets SOURCES
-    assets/logo.png
-    assets/Geoform.otf
+juce_add_binary_data(BanquiseAssets
+    HEADER_NAME BinaryData.h
+    NAMESPACE BinaryData
+    SOURCES
+        assets/logo.png
+        assets/Geoform.otf
 )
+
+target_compile_options(BanquiseAssets PRIVATE $<TARGET_PROPERTY:Banquise,COMPILE_OPTIONS>)
+target_include_directories(BanquiseAssets PRIVATE $<TARGET_PROPERTY:Banquise,INCLUDE_DIRECTORIES>)
 
 target_sources(Banquise
     PRIVATE
