@@ -13,6 +13,8 @@ BanquiseAudioProcessorEditor::BanquiseAudioProcessorEditor (BanquiseAudioProcess
     testKnobAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (
         audioProcessor.apvts, ParamIDs::bandParam (ParamIDs::Low, "compress", "threshold"), testKnob);
 
+    addAndMakeVisible (testMeter);
+
     setSize (400, 300);
 }
 
@@ -28,5 +30,7 @@ void BanquiseAudioProcessorEditor::paint (juce::Graphics& g)
 
 void BanquiseAudioProcessorEditor::resized()
 {
-    testKnob.setBounds (getLocalBounds().withSizeKeepingCentre (120, 140));
+    auto bounds = getLocalBounds();
+    testMeter.setBounds (bounds.removeFromLeft (60).reduced (4));
+    testKnob.setBounds (bounds.withSizeKeepingCentre (120, 140));
 }
