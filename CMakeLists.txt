@@ -40,6 +40,9 @@ target_sources(Banquise
         src/DSP/ThreeBandSplitter.cpp)
 
 target_compile_definitions(Banquise
+    PRIVATE
+        JUCE_WIN_PER_MONITOR_DPI_AWARE=0
+        JUCE_DIRECT2D=0
     PUBLIC
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0

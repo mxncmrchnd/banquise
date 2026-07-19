@@ -5,7 +5,8 @@
 #include "GUI/BanquiseLookAndFeel.h"
 #include "GUI/BandStrip.h"
 
-class BanquiseAudioProcessorEditor : public juce::AudioProcessorEditor
+class BanquiseAudioProcessorEditor : public juce::AudioProcessorEditor,
+                                      private juce::Timer
 {
 public:
     explicit BanquiseAudioProcessorEditor (BanquiseAudioProcessor&);
@@ -13,8 +14,12 @@ public:
 
     void paint (juce::Graphics&) override;
     void resized() override;
+    void visibilityChanged() override;
 
 private:
+    void timerCallback() override;
+    void forceFullRelayout();
+
     BanquiseAudioProcessor& audioProcessor;
 
     BanquiseLookAndFeel lookAndFeel;

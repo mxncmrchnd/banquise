@@ -7,6 +7,8 @@ BandStrip::BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse)
       compressSection(processor.apvts, "band_" + ParamIDs::bandName(bandIndex) + "_compress", "Compress"),
       boostSection(processor.apvts, "band_" + ParamIDs::bandName(bandIndex) + "_boost", "Boost")
 {
+    setOpaque(true);
+    
     bandNameLabel.setText(ParamIDs::bandName(bandIndex).toUpperCase(), juce::dontSendNotification);
     bandNameLabel.setJustificationType(juce::Justification::centred);
     addAndMakeVisible(bandNameLabel);
@@ -26,20 +28,17 @@ BandStrip::BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse)
 
     boostThresholdSlider.onValueChange = [&compressThresholdSlider, &boostThresholdSlider]
     {
-        compressThresholdSlider.setRange(boostThresholdSlider.getValue() + thresholdPaddingDb,
-                                         compressThresholdSlider.getMaximum(),
-                                         compressThresholdSlider.getInterval());
+        const double maxAllowed = compressThresholdSlider.getValue() - thresholdPaddingDb;
+        if (boostThresholdSlider.getValue() > maxAllowed)
+            boostThresholdSlider.setValue(maxAllowed, juce::sendNotificationSync);
     };
 
     compressThresholdSlider.onValueChange = [&compressThresholdSlider, &boostThresholdSlider]
     {
-        boostThresholdSlider.setRange(boostThresholdSlider.getMinimum(),
-                                      compressThresholdSlider.getValue() - thresholdPaddingDb,
-                                      boostThresholdSlider.getInterval());
+        const double minAllowed = boostThresholdSlider.getValue() + thresholdPaddingDb;
+        if (compressThresholdSlider.getValue() < minAllowed)
+            compressThresholdSlider.setValue(minAllowed, juce::sendNotificationSync);
     };
-
-    boostThresholdSlider.onValueChange();
-    compressThresholdSlider.onValueChange();
 
     startTimerHz(30);
 }
@@ -47,6 +46,13 @@ BandStrip::BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse)
 BandStrip::~BandStrip()
 {
     stopTimer();
+}
+
+void BandStrip::paint(juce::Graphics &g)
+{
+    g.fillAll(Theme::background);
+    g.setColour(Theme::label);
+    g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(1.0f), 4.0f, 1.5f);
 }
 
 void BandStrip::soloButtonClicked()

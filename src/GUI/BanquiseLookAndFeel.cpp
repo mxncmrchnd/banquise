@@ -11,9 +11,10 @@ BanquiseLookAndFeel::BanquiseLookAndFeel()
     setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
 }
 
-juce::Font BanquiseLookAndFeel::getLabelFont(juce::Label &)
+juce::Font BanquiseLookAndFeel::getLabelFont (juce::Label& label)
 {
-    return juce::FontOptions(geoformTypeface).withHeight(14.0f);
+    const float height = (dynamic_cast<juce::Slider*> (label.getParentComponent()) != nullptr) ? 11.0f : 14.0f;
+    return juce::FontOptions (geoformTypeface).withHeight (height);
 }
 
 juce::Typeface::Ptr BanquiseLookAndFeel::getTypefaceForFont(const juce::Font &)

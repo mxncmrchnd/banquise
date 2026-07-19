@@ -5,6 +5,8 @@ LabeledKnob::LabeledKnob(juce::AudioProcessorValueTreeState &apvts, const juce::
 {
     slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
     slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 70, 16);
+    slider.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+    slider.setSliderSnapsToMousePosition(false);
     addAndMakeVisible(slider);
 
     label.setText(displayLabel, juce::dontSendNotification);

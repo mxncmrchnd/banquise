@@ -11,6 +11,7 @@ public:
     BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse);
     ~BandStrip() override;
 
+    void paint(juce::Graphics& g) override;
     void resized() override;
 
 private:

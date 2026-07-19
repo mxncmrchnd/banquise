@@ -23,6 +23,9 @@ void StageSection::paint (juce::Graphics& g)
     g.setColour (Theme::surfaceRaised);
     g.fillRoundedRectangle (bounds, 4.0f);
 
+    g.setColour (Theme::surfaceDarkest);
+    g.drawRoundedRectangle (bounds, 4.0f, 1.5f);
+
     g.setColour (Theme::label);
     g.drawFittedText (sectionTitle, getLocalBounds().removeFromTop (20).reduced (4, 0),
                        juce::Justification::centredLeft, 1);
