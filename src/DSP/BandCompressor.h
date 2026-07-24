@@ -2,8 +2,9 @@
 
 #include <juce_dsp/juce_dsp.h>
 #include "CompressorStage.h"
+#include "MeterSource.h"
 
-class BandCompressor
+class BandCompressor : public MeterSource
 {
 public:
     BandCompressor();
@@ -15,16 +16,16 @@ public:
     void setBoostParameters(float thresholdDb, float ratio, float attackMs, float releaseMs);
     void setGainDb(float gainDb);
 
-    float getCompressThresholdDb() const { return compressParams.thresholdDb; }
-    float getBoostThresholdDb() const { return boostParams.thresholdDb; }
+    float getCompressThresholdDb() const override { return compressParams.thresholdDb; }
+    float getBoostThresholdDb() const override { return boostParams.thresholdDb; }
 
     void process(juce::dsp::AudioBlock<float> &block);
 
     void setSoloed(bool shouldBeSoloed) { soloed = shouldBeSoloed; }
     bool isSoloed() const { return soloed; }
 
-    float getPreLevel() const { return preLevel.load(); }
-    float getPostLevel() const { return postLevel.load(); }
+    float getPreLevel() const override { return preLevel.load(); }
+    float getPostLevel() const override { return postLevel.load(); }
 
 private:
     CompressorStage compressStage{CompressorStage::Direction::Downward};
@@ -36,7 +37,6 @@ private:
     std::atomic<float> preLevel{0.0f};
     std::atomic<float> postLevel{0.0f};
 
-    // TODO: replace with a proper peak/RMS follower + decay smoothing.
     void updateLevel(std::atomic<float> &target, const juce::dsp::AudioBlock<float> &block);
 
     static constexpr float thresholdPaddingDb = 6.0f;

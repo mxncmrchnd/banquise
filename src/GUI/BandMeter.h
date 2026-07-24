@@ -1,33 +1,33 @@
 #pragma once
 
 #include <juce_gui_basics/juce_gui_basics.h>
-#include "../DSP/BandCompressor.h"
+#include <juce_audio_basics/juce_audio_basics.h>
+#include "../DSP/MeterSource.h"
 #include "Theme.h"
 
 class BandMeter : public juce::Component,
-                   private juce::Timer
+                  private juce::Timer
 {
 public:
-    explicit BandMeter (BandCompressor& bandToDisplay);
+    explicit BandMeter(MeterSource &sourceToDisplay);
     ~BandMeter() override;
 
-    void paint (juce::Graphics& g) override;
+    void paint(juce::Graphics &g) override;
 
 private:
     void timerCallback() override;
-    void updateDisplayValue (float& displayDb, float rawLinearLevel);
+    void updateDisplayValue(float &displayDb, float rawLinearLevel);
 
-    BandCompressor& band;
+    MeterSource &source;
 
-    float preDisplayDb  = minDb;
+    float preDisplayDb = minDb;
     float postDisplayDb = minDb;
 
     static constexpr float minDb = -60.0f;
     static constexpr float maxDb = 0.0f;
 
-    // Coefficients for the timer smoother
-    static constexpr float attackCoeff  = 0.2f;
+    static constexpr float attackCoeff = 0.2f;
     static constexpr float releaseCoeff = 0.92f;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BandMeter)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BandMeter)
 };

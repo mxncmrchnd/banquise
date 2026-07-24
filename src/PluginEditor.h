@@ -4,15 +4,15 @@
 #include "PluginProcessor.h"
 #include "GUI/BanquiseLookAndFeel.h"
 #include "GUI/BandStrip.h"
+#include "GUI/MasterStrip.h"
 
-class BanquiseAudioProcessorEditor : public juce::AudioProcessorEditor,
-                                      private juce::Timer
+class BanquiseAudioProcessorEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
-    explicit BanquiseAudioProcessorEditor (BanquiseAudioProcessor&);
+    explicit BanquiseAudioProcessorEditor(BanquiseAudioProcessor &);
     ~BanquiseAudioProcessorEditor() override;
 
-    void paint (juce::Graphics&) override;
+    void paint(juce::Graphics &) override;
     void resized() override;
     void visibilityChanged() override;
 
@@ -20,14 +20,14 @@ private:
     void timerCallback() override;
     void forceFullRelayout();
 
-    BanquiseAudioProcessor& audioProcessor;
+    BanquiseAudioProcessor &audioProcessor;
 
     BanquiseLookAndFeel lookAndFeel;
 
-    // TODO: MASTER strip not built yet — this is Low/Mid/High only.
     BandStrip lowStrip;
     BandStrip midStrip;
     BandStrip highStrip;
+    MasterStrip masterStrip;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BanquiseAudioProcessorEditor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BanquiseAudioProcessorEditor)
 };

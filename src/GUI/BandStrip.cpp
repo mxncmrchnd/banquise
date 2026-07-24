@@ -18,7 +18,7 @@ BandStrip::BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse)
     addAndMakeVisible(gainKnob);
 
     soloButton.setButtonText("Solo");
-    soloButton.setClickingTogglesState(false); // state is driven by the shared param, not the button itself
+    soloButton.setClickingTogglesState(false);
     soloButton.onClick = [this]
     { soloButtonClicked(); };
     addAndMakeVisible(soloButton);
@@ -28,24 +28,17 @@ BandStrip::BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse)
 
     boostThresholdSlider.onValueChange = [&compressThresholdSlider, &boostThresholdSlider]
     {
-        const double preserved = compressThresholdSlider.getValue();
-        compressThresholdSlider.setRange(boostThresholdSlider.getValue() + thresholdPaddingDb,
-                                         compressThresholdSlider.getMaximum(),
-                                         compressThresholdSlider.getInterval());
-        compressThresholdSlider.setValue(preserved, juce::dontSendNotification);
+        const double maxAllowed = compressThresholdSlider.getValue() - thresholdPaddingDb;
+        if (boostThresholdSlider.getValue() > maxAllowed)
+            boostThresholdSlider.setValue(maxAllowed, juce::sendNotificationSync);
     };
 
     compressThresholdSlider.onValueChange = [&compressThresholdSlider, &boostThresholdSlider]
     {
-        const double preserved = boostThresholdSlider.getValue();
-        boostThresholdSlider.setRange(boostThresholdSlider.getMinimum(),
-                                      compressThresholdSlider.getValue() - thresholdPaddingDb,
-                                      boostThresholdSlider.getInterval());
-        boostThresholdSlider.setValue(preserved, juce::dontSendNotification);
+        const double minAllowed = boostThresholdSlider.getValue() + thresholdPaddingDb;
+        if (compressThresholdSlider.getValue() < minAllowed)
+            compressThresholdSlider.setValue(minAllowed, juce::sendNotificationSync);
     };
-
-    boostThresholdSlider.onValueChange();
-    compressThresholdSlider.onValueChange();
 
     startTimerHz(30);
 }

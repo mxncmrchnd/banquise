@@ -35,15 +35,16 @@ target_sources(Banquise
         src/PluginEditor.cpp
         src/PluginProcessor.cpp
         src/ParameterLayout.cpp
-        src/GUI/BanquiseLookAndFeel.cpp
+        src/DSP/CompressorStage.cpp
+        src/DSP/BandCompressor.cpp
+        src/DSP/MasterCompressor.cpp
+        src/DSP/ThreeBandSplitter.cpp
         src/GUI/BandMeter.cpp
         src/GUI/LabeledKnob.cpp
         src/GUI/StageSection.cpp
         src/GUI/BandStrip.cpp
-        src/DSP/CompressorStage.cpp
-        src/DSP/BandCompressor.cpp
-        src/DSP/MasterCompressor.cpp
-        src/DSP/ThreeBandSplitter.cpp)
+        src/GUI/MasterStrip.cpp
+        src/GUI/BanquiseLookAndFeel.cpp)
 
 target_compile_definitions(Banquise
     PRIVATE
