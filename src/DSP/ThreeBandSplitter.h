@@ -8,7 +8,8 @@ public:
     void prepare (const juce::dsp::ProcessSpec& spec);
     void reset();
 
-    void setCrossoverFrequencies (float lowMidHz, float midHighHz);
+    void setLowMidFrequency (float hz);
+    void setMidHighFrequency (float hz);
 
     float getLowMidFrequency() const  { return lowMidFreq; }
     float getMidHighFrequency() const { return midHighFreq; }
@@ -19,15 +20,17 @@ public:
                   juce::dsp::AudioBlock<float>& highBlock);
 
 private:
-    // First split : low vs. everything above it.
     juce::dsp::LinkwitzRileyFilter<float> lowMidLowPass, lowMidHighPass;
 
-    // Second split : applied to the "everything above lowMidFreq" signal, dividing it into mid vs. high.
     juce::dsp::LinkwitzRileyFilter<float> midHighLowPass, midHighHighPass;
 
     float lowMidFreq  = 200.0f;
     float midHighFreq = 2000.0f;
 
-    // TODO: tune by ear once the GUI exists.
     static constexpr float minCrossoverRatio = 1.26f;
+
+    static constexpr float floorHz   = 20.0f;
+    static constexpr float ceilingHz = 20000.0f;
+
+    void applyBothFilters();
 };

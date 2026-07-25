@@ -1,11 +1,11 @@
 #include "PluginEditor.h"
 
-BanquiseAudioProcessorEditor::BanquiseAudioProcessorEditor(BanquiseAudioProcessor &p)
-    : AudioProcessorEditor(&p), audioProcessor(p),
+BanquiseAudioProcessorEditor::BanquiseAudioProcessorEditor(BanquiseAudioProcessor &p) : AudioProcessorEditor(&p), audioProcessor(p),
       lowStrip(audioProcessor, BanquiseAudioProcessor::Low),
       midStrip(audioProcessor, BanquiseAudioProcessor::Mid),
       highStrip(audioProcessor, BanquiseAudioProcessor::High),
-      masterStrip(audioProcessor)
+      masterStrip(audioProcessor),
+      crossoverControls(audioProcessor)
 {
     setLookAndFeel(&lookAndFeel);
     setOpaque(true);
@@ -14,9 +14,10 @@ BanquiseAudioProcessorEditor::BanquiseAudioProcessorEditor(BanquiseAudioProcesso
     addAndMakeVisible(midStrip);
     addAndMakeVisible(highStrip);
     addAndMakeVisible(masterStrip);
+    addAndMakeVisible(crossoverControls);
 
     const int preferredHeight = juce::jmax(BandStrip::preferredHeight, MasterStrip::preferredHeight);
-    setSize(940, preferredHeight + 16);
+    setSize(940, preferredHeight + CrossoverControls::preferredHeight + 16);
 
     startTimer(100);
 }
@@ -30,9 +31,7 @@ BanquiseAudioProcessorEditor::~BanquiseAudioProcessorEditor()
 void BanquiseAudioProcessorEditor::visibilityChanged()
 {
     if (isVisible())
-    {
         startTimer(50);
-    }
 }
 
 void BanquiseAudioProcessorEditor::timerCallback()
@@ -64,6 +63,9 @@ void BanquiseAudioProcessorEditor::paint(juce::Graphics &g)
 void BanquiseAudioProcessorEditor::resized()
 {
     auto bounds = getLocalBounds();
+
+    crossoverControls.setBounds(bounds.removeFromBottom(CrossoverControls::preferredHeight));
+
     const int stripWidth = bounds.getWidth() / 4;
 
     lowStrip.setBounds(bounds.removeFromLeft(stripWidth).reduced(3));

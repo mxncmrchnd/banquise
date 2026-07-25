@@ -5,6 +5,7 @@
 #include "GUI/BanquiseLookAndFeel.h"
 #include "GUI/BandStrip.h"
 #include "GUI/MasterStrip.h"
+#include "GUI/CrossoverControls.h"
 
 class BanquiseAudioProcessorEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
@@ -28,6 +29,7 @@ private:
     BandStrip midStrip;
     BandStrip highStrip;
     MasterStrip masterStrip;
+    CrossoverControls crossoverControls;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BanquiseAudioProcessorEditor)
 };

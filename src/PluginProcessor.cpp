@@ -40,7 +40,7 @@ BanquiseAudioProcessor::BanquiseAudioProcessor()
     crossoverLowMidParam = apvts.getRawParameterValue(ParamIDs::crossoverLowMid);
     crossoverMidHighParam = apvts.getRawParameterValue(ParamIDs::crossoverMidHigh);
 
-    updateParametersFromState(); // push the parameter defaults into the DSP right away
+    updateParametersFromState();
 }
 
 BanquiseAudioProcessor::~BanquiseAudioProcessor()
@@ -163,7 +163,8 @@ void BanquiseAudioProcessor::updateParametersFromState()
     const int soloIndex = (int)soloParam->load();
     soloedBand = soloIndex - 1;
 
-    splitter.setCrossoverFrequencies(crossoverLowMidParam->load(), crossoverMidHighParam->load());
+    splitter.setLowMidFrequency(crossoverLowMidParam->load());
+    splitter.setMidHighFrequency(crossoverMidHighParam->load());
 }
 
 void BanquiseAudioProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &)
@@ -195,6 +196,7 @@ void BanquiseAudioProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce
 
     buffer.clear();
 
+    // Exclusive solo
     if (soloedBand == -1)
     {
         for (int ch = 0; ch < buffer.getNumChannels(); ++ch)

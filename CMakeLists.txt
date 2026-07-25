@@ -44,6 +44,7 @@ target_sources(Banquise
         src/GUI/StageSection.cpp
         src/GUI/BandStrip.cpp
         src/GUI/MasterStrip.cpp
+        src/GUI/CrossoverControls.cpp
         src/GUI/BanquiseLookAndFeel.cpp)
 
 target_compile_definitions(Banquise

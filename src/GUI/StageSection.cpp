@@ -1,12 +1,11 @@
 #include "StageSection.h"
 
-StageSection::StageSection(juce::AudioProcessorValueTreeState &apvts, const juce::String &idPrefix,
-                           const juce::String &title)
+StageSection::StageSection(juce::AudioProcessorValueTreeState &apvts, const juce::String &idPrefix, const juce::String &title)
     : sectionTitle(title),
-      threshold(apvts, idPrefix + "_threshold", "Threshold"),
-      ratio(apvts, idPrefix + "_ratio", "Ratio"),
-      attack(apvts, idPrefix + "_attack", "Attack"),
-      release(apvts, idPrefix + "_release", "Release")
+      threshold(apvts, idPrefix + "_threshold", "Threshold", true),
+      ratio(apvts, idPrefix + "_ratio", "Ratio", true),
+      attack(apvts, idPrefix + "_attack", "Attack", true),
+      release(apvts, idPrefix + "_release", "Release", true)
 {
     addAndMakeVisible(threshold);
     addAndMakeVisible(ratio);
@@ -36,7 +35,7 @@ void StageSection::resized()
     auto topRow = bounds.removeFromTop(rowHeight);
     auto bottomRow = bounds.removeFromTop(rowHeight);
 
-    // 2x2 grid: Threshold/Ratio top, Attack/Release bottom.
+    // 2x2 grid
     const int knobWidth = topRow.getWidth() / 2;
     threshold.setBounds(topRow.removeFromLeft(knobWidth));
     ratio.setBounds(topRow);

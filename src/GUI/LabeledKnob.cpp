@@ -1,12 +1,10 @@
 #include "LabeledKnob.h"
 
-LabeledKnob::LabeledKnob(juce::AudioProcessorValueTreeState &apvts, const juce::String &paramID,
-                         const juce::String &displayLabel)
+LabeledKnob::LabeledKnob(juce::AudioProcessorValueTreeState &apvts, const juce::String &paramID, const juce::String &displayLabel, bool compactValueText)
 {
     slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
     slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 70, 16);
-    slider.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
-    slider.setSliderSnapsToMousePosition(false);
+    slider.getProperties().set("compactValueText", compactValueText);
     addAndMakeVisible(slider);
 
     label.setText(displayLabel, juce::dontSendNotification);
@@ -21,7 +19,6 @@ void LabeledKnob::resized()
     auto bounds = getLocalBounds();
     label.setBounds(bounds.removeFromTop(16));
 
-    bounds.reduce(juce::jmax(0, (bounds.getWidth() - maxKnobSize) / 2),
-                  juce::jmax(0, (bounds.getHeight() - maxKnobSize) / 2));
+    bounds.reduce(juce::jmax(0, (bounds.getWidth() - maxKnobSize) / 2), juce::jmax(0, (bounds.getHeight() - maxKnobSize) / 2));
     slider.setBounds(bounds);
 }
