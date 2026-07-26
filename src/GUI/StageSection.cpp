@@ -2,10 +2,10 @@
 
 StageSection::StageSection(juce::AudioProcessorValueTreeState &apvts, const juce::String &idPrefix, const juce::String &title)
     : sectionTitle(title),
-      threshold(apvts, idPrefix + "_threshold", "Threshold", true),
-      ratio(apvts, idPrefix + "_ratio", "Ratio", true),
-      attack(apvts, idPrefix + "_attack", "Attack", true),
-      release(apvts, idPrefix + "_release", "Release", true)
+      threshold(apvts, idPrefix + "_threshold", "Threshold", true, "dB"),
+      ratio(apvts, idPrefix + "_ratio", "Ratio", true, ":1"),
+      attack(apvts, idPrefix + "_attack", "Attack", true, " ms"),
+      release(apvts, idPrefix + "_release", "Release", true, " ms")
 {
     addAndMakeVisible(threshold);
     addAndMakeVisible(ratio);

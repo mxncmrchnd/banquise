@@ -1,10 +1,11 @@
 #include "LabeledKnob.h"
 
-LabeledKnob::LabeledKnob(juce::AudioProcessorValueTreeState &apvts, const juce::String &paramID, const juce::String &displayLabel, bool compactValueText)
+LabeledKnob::LabeledKnob(juce::AudioProcessorValueTreeState &apvts, const juce::String &paramID, const juce::String &displayLabel, bool compactValueText, const juce::String &unitSuffix)
 {
     slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
     slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 70, 16);
     slider.getProperties().set("compactValueText", compactValueText);
+    slider.setTextValueSuffix(unitSuffix);
     addAndMakeVisible(slider);
 
     label.setText(displayLabel, juce::dontSendNotification);

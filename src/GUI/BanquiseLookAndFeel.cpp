@@ -9,6 +9,8 @@ BanquiseLookAndFeel::BanquiseLookAndFeel()
     setColour(juce::Label::textColourId, Theme::label);
     setColour(juce::Slider::textBoxTextColourId, Theme::label);
     setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+    setColour(juce::Label::outlineColourId, juce::Colours::transparentBlack);
+    setColour(juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
 }
 
 juce::Font BanquiseLookAndFeel::getLabelFont(juce::Label &label)

@@ -6,7 +6,7 @@ MasterStrip::MasterStrip(BanquiseAudioProcessor &processorToUse)
       meter(processor.masterComp),
       compressSection(processor.apvts, "master_compress", "Compress"),
       boostSection(processor.apvts, "master_boost", "Boost"),
-      gainKnob(processor.apvts, ParamIDs::masterGain, "Gain")
+      gainKnob(processor.apvts, ParamIDs::masterGain, "Gain", false, " dB")
 {
     nameLabel.setText("MASTER", juce::dontSendNotification);
     nameLabel.setJustificationType(juce::Justification::centred);

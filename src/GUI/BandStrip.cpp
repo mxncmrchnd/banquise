@@ -6,7 +6,7 @@ BandStrip::BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse)
       meter(processor.bands[(size_t)bandIndex]),
       compressSection(processor.apvts, "band_" + ParamIDs::bandName(bandIndex) + "_compress", "Compress"),
       boostSection(processor.apvts, "band_" + ParamIDs::bandName(bandIndex) + "_boost", "Boost"),
-      gainKnob(processor.apvts, ParamIDs::bandGainParam(bandIndex), "Gain")
+      gainKnob(processor.apvts, ParamIDs::bandGainParam(bandIndex), "Gain", false, " dB")
 {
     bandNameLabel.setText(ParamIDs::bandName(bandIndex).toUpperCase(), juce::dontSendNotification);
     bandNameLabel.setJustificationType(juce::Justification::centred);

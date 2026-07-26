@@ -6,7 +6,7 @@
 class LabeledKnob : public juce::Component
 {
 public:
-    LabeledKnob(juce::AudioProcessorValueTreeState &apvts, const juce::String &paramID, const juce::String &displayLabel, bool compactValueText = false);
+    LabeledKnob(juce::AudioProcessorValueTreeState &apvts, const juce::String &paramID, const juce::String &displayLabel, bool compactValueText = false, const juce::String &unitSuffix = {});
 
     void resized() override;
 
