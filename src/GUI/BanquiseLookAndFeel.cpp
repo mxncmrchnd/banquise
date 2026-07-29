@@ -1,9 +1,13 @@
 #include "BanquiseLookAndFeel.h"
 #include "BinaryData.h"
 
+const juce::Identifier BanquiseLookAndFeel::boldLabelProperty("boldLabel");
+
 BanquiseLookAndFeel::BanquiseLookAndFeel()
 {
-    geoformTypeface = juce::Typeface::createSystemTypefaceFor(BinaryData::Geoform_otf, BinaryData::Geoform_otfSize);
+    manropeBoldTypeface = juce::Typeface::createSystemTypefaceFor(BinaryData::ManropeBold_ttf, BinaryData::ManropeBold_ttfSize);
+    manropeLightTypeface = juce::Typeface::createSystemTypefaceFor(BinaryData::ManropeLight_ttf, BinaryData::ManropeLight_ttfSize);
+    manropeRegularTypeface = juce::Typeface::createSystemTypefaceFor(BinaryData::ManropeRegular_ttf, BinaryData::ManropeRegular_ttfSize);
 
     setColour(juce::ResizableWindow::backgroundColourId, Theme::background);
     setColour(juce::Label::textColourId, Theme::label);
@@ -15,20 +19,30 @@ BanquiseLookAndFeel::BanquiseLookAndFeel()
 
 juce::Font BanquiseLookAndFeel::getLabelFont(juce::Label &label)
 {
-    bool compact = false;
+    bool isValueText = false;
 
     if (auto *parentSlider = dynamic_cast<juce::Slider *>(label.getParentComponent()))
-        compact = (bool)parentSlider->getProperties().getWithDefault("compactValueText", false);
+        isValueText = (bool)parentSlider->getProperties().getWithDefault("compactValueText", false);
 
-    return juce::FontOptions(geoformTypeface).withHeight(compact ? 11.0f : 14.0f);
+    const bool isBoldLabel = (bool)label.getProperties().getWithDefault(boldLabelProperty.toString(), false);
+
+    if (isValueText)
+        return juce::FontOptions(manropeLightTypeface).withHeight(11.0f);
+
+    if (isBoldLabel)
+        return juce::FontOptions(manropeBoldTypeface).withHeight(14.0f);
+
+    return juce::FontOptions(manropeRegularTypeface).withHeight(14.0f);
+}
+
+juce::Font BanquiseLookAndFeel::getBoldFont(float height) const
+{
+    return juce::FontOptions(manropeBoldTypeface).withHeight(height);
 }
 
 juce::Typeface::Ptr BanquiseLookAndFeel::getTypefaceForFont(const juce::Font &)
 {
-    // Every juce::Font request goes through here, so returning the Geoform
-    // typeface unconditionally applies it plugin-wide without needing to
-    // set it component-by-component.
-    return geoformTypeface;
+    return manropeRegularTypeface;
 }
 
 void BanquiseLookAndFeel::drawRotarySlider(juce::Graphics &g, int x, int y, int width, int height, float sliderPosProportional, float rotaryStartAngle, float rotaryEndAngle, juce::Slider &)

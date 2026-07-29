@@ -24,6 +24,10 @@ void StageSection::paint(juce::Graphics &g)
     g.drawRoundedRectangle(bounds.reduced(0.75f), 4.0f, 1.5f);
 
     g.setColour(Theme::label);
+
+    if (auto *laf = dynamic_cast<BanquiseLookAndFeel *>(&getLookAndFeel()))
+        g.setFont(laf->getBoldFont(14.0f));
+
     g.drawFittedText(sectionTitle, getLocalBounds().removeFromTop(titleHeight).reduced(4, 0), juce::Justification::centredLeft, 1);
 }
 

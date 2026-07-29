@@ -10,6 +10,7 @@ BandStrip::BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse)
 {
     bandNameLabel.setText(ParamIDs::bandName(bandIndex).toUpperCase(), juce::dontSendNotification);
     bandNameLabel.setJustificationType(juce::Justification::centred);
+    bandNameLabel.getProperties().set(BanquiseLookAndFeel::boldLabelProperty, true);
     addAndMakeVisible(bandNameLabel);
 
     addAndMakeVisible(meter);

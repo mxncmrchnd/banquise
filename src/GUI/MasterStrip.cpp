@@ -10,6 +10,7 @@ MasterStrip::MasterStrip(BanquiseAudioProcessor &processorToUse)
 {
     nameLabel.setText("MASTER", juce::dontSendNotification);
     nameLabel.setJustificationType(juce::Justification::centred);
+    nameLabel.getProperties().set(BanquiseLookAndFeel::boldLabelProperty, true);
     addAndMakeVisible(nameLabel);
 
     addAndMakeVisible(meter);

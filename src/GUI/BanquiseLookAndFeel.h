@@ -13,8 +13,14 @@ public:
     juce::Font getLabelFont(juce::Label &) override;
     juce::Typeface::Ptr getTypefaceForFont(const juce::Font &font) override;
 
+    juce::Font getBoldFont(float height) const;
+
+    static const juce::Identifier boldLabelProperty;
+
 private:
-    juce::Typeface::Ptr geoformTypeface;
+    juce::Typeface::Ptr manropeBoldTypeface;
+    juce::Typeface::Ptr manropeLightTypeface;
+    juce::Typeface::Ptr manropeRegularTypeface;
 
     // Visual tuning for the rotary
     static constexpr float trackThickness = 4.0f;

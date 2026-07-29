@@ -24,7 +24,9 @@ juce_add_binary_data(BanquiseAssets
     NAMESPACE BinaryData
     SOURCES
         assets/logo.png
-        assets/Geoform.otf
+        assets/ManropeBold.ttf
+        assets/ManropeLight.ttf
+        assets/ManropeRegular.ttf
 )
 
 target_compile_options(BanquiseAssets PRIVATE $<TARGET_PROPERTY:Banquise,COMPILE_OPTIONS>)
