@@ -23,9 +23,9 @@ juce_add_binary_data(BanquiseAssets
     HEADER_NAME BinaryData.h
     NAMESPACE BinaryData
     SOURCES
+        assets/KodeMono.ttf
         assets/logo.png
         assets/ManropeBold.ttf
-        assets/ManropeLight.ttf
         assets/ManropeRegular.ttf
 )
 

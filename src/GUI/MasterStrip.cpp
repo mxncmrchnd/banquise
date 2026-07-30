@@ -6,7 +6,7 @@ MasterStrip::MasterStrip(BanquiseAudioProcessor &processorToUse)
       meter(processor.masterComp),
       compressSection(processor.apvts, "master_compress", "Compress"),
       boostSection(processor.apvts, "master_boost", "Boost"),
-      gainKnob(processor.apvts, ParamIDs::masterGain, "Gain", false, " dB")
+      gainKnob(processor.apvts, ParamIDs::masterGain, "Gain", true, " dB")
 {
     nameLabel.setText("MASTER", juce::dontSendNotification);
     nameLabel.setJustificationType(juce::Justification::centred);
@@ -63,8 +63,8 @@ void MasterStrip::resized()
     auto toggleArea = bounds.removeFromBottom(toggleHeight);
     prePostButton.setBounds(toggleArea.reduced(40, 2));
 
-    auto meterArea = bounds.removeFromLeft(42);
-    meter.setBounds(meterArea.reduced(3));
+    auto meterArea = bounds.removeFromLeft(BandMeter::preferredWidth + 6);
+    meter.setBounds(meterArea.reduced(3).withTrimmedLeft(4));
 
     compressSection.setBounds(bounds.removeFromTop(StageSection::preferredHeight).reduced(2, 0));
     bounds.removeFromTop(sectionGap);

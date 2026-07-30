@@ -8,6 +8,13 @@ LabeledKnob::LabeledKnob (juce::AudioProcessorValueTreeState& apvts, const juce:
     slider.setTextBoxStyle (juce::Slider::TextBoxBelow, true, 70, 16);
     slider.getProperties().set ("compactValueText", compactValueText);
     slider.setTextValueSuffix (unitSuffix);
+
+    if (compactValueText)
+    {
+        slider.setColour (juce::Slider::textBoxBackgroundColourId, Theme::screenBackground);
+        slider.setColour (juce::Slider::textBoxOutlineColourId, Theme::label);
+    }
+
     addAndMakeVisible (slider);
 
     label.setText (displayLabel, juce::dontSendNotification);

@@ -2,8 +2,8 @@
 #include "../Parameters.h"
 
 CrossoverControls::CrossoverControls(BanquiseAudioProcessor &processorToUse)
-    : lowMidKnob(processorToUse.apvts, ParamIDs::crossoverLowMid, "Low/Mid", false, " Hz"),
-      midHighKnob(processorToUse.apvts, ParamIDs::crossoverMidHigh, "Mid/High", false, " Hz")
+    : lowMidKnob(processorToUse.apvts, ParamIDs::crossoverLowMid, "Low/Mid", true, " Hz"),
+      midHighKnob(processorToUse.apvts, ParamIDs::crossoverMidHigh, "Mid/High", true, " Hz")
 {
     addAndMakeVisible(lowMidKnob);
     addAndMakeVisible(midHighKnob);

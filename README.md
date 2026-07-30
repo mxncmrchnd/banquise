@@ -46,7 +46,7 @@ The built plugin will be located at ``build/Banquise_artefacts/Release/Banquise.
 
 Banquise is licensed under the [GPL v3](./LICENSE) license, in compliance with the JUCE open source license.
 
-This project uses the Manrope typeface. Manrope is an open-source font licensed under the SIL Open Font License 1.1.
+This project uses the [Manrope](https://github.com/sharanda/manrope) and [Kode Mono](https://kodemono.com/) typefaces. Manrope and Kode Mono are open-source fonts licensed under the [SIL Open Font License 1.1](https://openfontlicense.org/).
 
 ## Contact
 

@@ -14,12 +14,13 @@ public:
     juce::Typeface::Ptr getTypefaceForFont(const juce::Font &font) override;
 
     juce::Font getBoldFont(float height) const;
+    juce::Font getMonoFont(float height) const;
 
     static const juce::Identifier boldLabelProperty;
 
 private:
+    juce::Typeface::Ptr kodeMonoTypeface;
     juce::Typeface::Ptr manropeBoldTypeface;
-    juce::Typeface::Ptr manropeLightTypeface;
     juce::Typeface::Ptr manropeRegularTypeface;
 
     // Visual tuning for the rotary

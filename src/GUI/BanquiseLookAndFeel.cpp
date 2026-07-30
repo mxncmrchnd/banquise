@@ -6,7 +6,7 @@ const juce::Identifier BanquiseLookAndFeel::boldLabelProperty("boldLabel");
 BanquiseLookAndFeel::BanquiseLookAndFeel()
 {
     manropeBoldTypeface = juce::Typeface::createSystemTypefaceFor(BinaryData::ManropeBold_ttf, BinaryData::ManropeBold_ttfSize);
-    manropeLightTypeface = juce::Typeface::createSystemTypefaceFor(BinaryData::ManropeLight_ttf, BinaryData::ManropeLight_ttfSize);
+    kodeMonoTypeface = juce::Typeface::createSystemTypefaceFor(BinaryData::KodeMono_ttf, BinaryData::KodeMono_ttfSize);
     manropeRegularTypeface = juce::Typeface::createSystemTypefaceFor(BinaryData::ManropeRegular_ttf, BinaryData::ManropeRegular_ttfSize);
 
     setColour(juce::ResizableWindow::backgroundColourId, Theme::background);
@@ -27,7 +27,7 @@ juce::Font BanquiseLookAndFeel::getLabelFont(juce::Label &label)
     const bool isBoldLabel = (bool)label.getProperties().getWithDefault(boldLabelProperty.toString(), false);
 
     if (isValueText)
-        return juce::FontOptions(manropeLightTypeface).withHeight(11.0f);
+        return juce::FontOptions(kodeMonoTypeface).withHeight(11.0f);
 
     if (isBoldLabel)
         return juce::FontOptions(manropeBoldTypeface).withHeight(14.0f);
@@ -38,6 +38,11 @@ juce::Font BanquiseLookAndFeel::getLabelFont(juce::Label &label)
 juce::Font BanquiseLookAndFeel::getBoldFont(float height) const
 {
     return juce::FontOptions(manropeBoldTypeface).withHeight(height);
+}
+
+juce::Font BanquiseLookAndFeel::getMonoFont(float height) const
+{
+    return juce::FontOptions(kodeMonoTypeface).withHeight(height);
 }
 
 juce::Typeface::Ptr BanquiseLookAndFeel::getTypefaceForFont(const juce::Font &)

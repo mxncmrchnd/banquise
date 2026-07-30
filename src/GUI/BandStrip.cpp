@@ -6,7 +6,7 @@ BandStrip::BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse)
       meter(processor.bands[(size_t)bandIndex]),
       compressSection(processor.apvts, "band_" + ParamIDs::bandName(bandIndex) + "_compress", "Compress"),
       boostSection(processor.apvts, "band_" + ParamIDs::bandName(bandIndex) + "_boost", "Boost"),
-      gainKnob(processor.apvts, ParamIDs::bandGainParam(bandIndex), "Gain", false, " dB")
+      gainKnob(processor.apvts, ParamIDs::bandGainParam(bandIndex), "Gain", true, " dB")
 {
     bandNameLabel.setText(ParamIDs::bandName(bandIndex).toUpperCase(), juce::dontSendNotification);
     bandNameLabel.setJustificationType(juce::Justification::centred);
@@ -91,8 +91,8 @@ void BandStrip::resized()
     auto soloArea = bounds.removeFromBottom(soloHeight);
     soloButton.setBounds(soloArea.reduced(40, 2));
 
-    auto meterArea = bounds.removeFromLeft(42);
-    meter.setBounds(meterArea.reduced(3));
+    auto meterArea = bounds.removeFromLeft(BandMeter::preferredWidth + 6);
+    meter.setBounds(meterArea.reduced(3).withTrimmedLeft(4));
 
     compressSection.setBounds(bounds.removeFromTop(StageSection::preferredHeight).reduced(2, 0));
     bounds.removeFromTop(sectionGap);
