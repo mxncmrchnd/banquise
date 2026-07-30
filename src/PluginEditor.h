@@ -25,6 +25,8 @@ private:
 
     BanquiseLookAndFeel lookAndFeel;
 
+    juce::Image logoImage;
+
     BandStrip lowStrip;
     BandStrip midStrip;
     BandStrip highStrip;

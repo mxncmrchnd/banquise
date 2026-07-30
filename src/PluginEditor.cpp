@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "BinaryData.h"
 
 BanquiseAudioProcessorEditor::BanquiseAudioProcessorEditor(BanquiseAudioProcessor &p) : AudioProcessorEditor(&p), audioProcessor(p),
       lowStrip(audioProcessor, BanquiseAudioProcessor::Low),
@@ -7,6 +8,8 @@ BanquiseAudioProcessorEditor::BanquiseAudioProcessorEditor(BanquiseAudioProcesso
       masterStrip(audioProcessor),
       crossoverControls(audioProcessor)
 {
+    logoImage = juce::ImageCache::getFromMemory(BinaryData::logo_png, BinaryData::logo_pngSize);
+
     setLookAndFeel(&lookAndFeel);
     setOpaque(true);
 
@@ -58,6 +61,21 @@ void BanquiseAudioProcessorEditor::forceFullRelayout()
 void BanquiseAudioProcessorEditor::paint(juce::Graphics &g)
 {
     g.fillAll(Theme::background);
+
+    // painting the logo
+    if (logoImage.isValid())
+    {
+        const int margin = 12;
+        const int rowTop = getHeight() - CrossoverControls::preferredHeight;
+        const int rowHeight = CrossoverControls::preferredHeight;
+
+        const float logoHeight = (float)rowHeight;
+        const float logoWidth = logoHeight * (float)logoImage.getWidth() / (float)logoImage.getHeight();
+
+        juce::Rectangle<float> logoBounds(getWidth() - margin - logoWidth, (float)rowTop, logoWidth, logoHeight);
+
+        g.drawImage(logoImage, logoBounds, juce::RectanglePlacement::centred);
+    }
 }
 
 void BanquiseAudioProcessorEditor::resized()
