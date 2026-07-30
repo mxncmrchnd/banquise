@@ -2,11 +2,11 @@
 #include "BinaryData.h"
 
 BanquiseAudioProcessorEditor::BanquiseAudioProcessorEditor(BanquiseAudioProcessor &p) : AudioProcessorEditor(&p), audioProcessor(p),
-      lowStrip(audioProcessor, BanquiseAudioProcessor::Low),
-      midStrip(audioProcessor, BanquiseAudioProcessor::Mid),
-      highStrip(audioProcessor, BanquiseAudioProcessor::High),
-      masterStrip(audioProcessor),
-      crossoverControls(audioProcessor)
+                                                                                        lowStrip(audioProcessor, BanquiseAudioProcessor::Low),
+                                                                                        midStrip(audioProcessor, BanquiseAudioProcessor::Mid),
+                                                                                        highStrip(audioProcessor, BanquiseAudioProcessor::High),
+                                                                                        masterStrip(audioProcessor),
+                                                                                        crossoverControls(audioProcessor)
 {
     logoImage = juce::ImageCache::getFromMemory(BinaryData::logo_png, BinaryData::logo_pngSize);
 
@@ -75,6 +75,34 @@ void BanquiseAudioProcessorEditor::paint(juce::Graphics &g)
         juce::Rectangle<float> logoBounds(getWidth() - margin - logoWidth, (float)rowTop, logoWidth, logoHeight);
 
         g.drawImage(logoImage, logoBounds, juce::RectanglePlacement::centred);
+    }
+
+    // bottom-right text
+    if (auto *laf = dynamic_cast<BanquiseLookAndFeel *>(&getLookAndFeel()))
+    {
+        const int margin = 12;
+        const int rowTop = getHeight() - CrossoverControls::preferredHeight;
+        const int rowHeight = CrossoverControls::preferredHeight;
+        const int lineHeight = 16;
+        const int textBlockHeight = lineHeight * 3;
+        const int textTop = rowTop + (rowHeight - textBlockHeight) / 2;
+        const int textWidth = 220;
+
+        g.setFont(laf->getBoldFont(13.0f));
+        g.setColour(Theme::label);
+        g.drawFittedText(JucePlugin_Name,
+                         margin, textTop, textWidth, lineHeight,
+                         juce::Justification::centredLeft, 1);
+
+        g.setFont(laf->getMonoFont(11.0f));
+        g.setColour(Theme::label.withAlpha(0.7f));
+        g.drawFittedText("v" + juce::String(JucePlugin_VersionString),
+                         margin, textTop + lineHeight, textWidth, lineHeight,
+                         juce::Justification::centredLeft, 1);
+
+        g.drawFittedText("2026, Maxence Marchand - GPL v3",
+                         margin, textTop + lineHeight * 2, textWidth, lineHeight,
+                         juce::Justification::centredLeft, 1);
     }
 }
 
