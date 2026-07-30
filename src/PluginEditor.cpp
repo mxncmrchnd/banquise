@@ -6,7 +6,8 @@ BanquiseAudioProcessorEditor::BanquiseAudioProcessorEditor(BanquiseAudioProcesso
                                                                                         midStrip(audioProcessor, BanquiseAudioProcessor::Mid),
                                                                                         highStrip(audioProcessor, BanquiseAudioProcessor::High),
                                                                                         masterStrip(audioProcessor),
-                                                                                        crossoverControls(audioProcessor)
+                                                                                        crossoverControls(audioProcessor),
+                                                                                        githubLink(lookAndFeel)
 {
     logoImage = juce::ImageCache::getFromMemory(BinaryData::logo_png, BinaryData::logo_pngSize);
 
@@ -18,6 +19,12 @@ BanquiseAudioProcessorEditor::BanquiseAudioProcessorEditor(BanquiseAudioProcesso
     addAndMakeVisible(highStrip);
     addAndMakeVisible(masterStrip);
     addAndMakeVisible(crossoverControls);
+
+    githubLink.setButtonText("github.com/mxncmrchnd/banquise");
+    githubLink.setURL(juce::URL("https://github.com/mxncmrchnd/banquise"));
+    githubLink.setJustificationType(juce::Justification::centredLeft);
+    githubLink.setColour(juce::HyperlinkButton::textColourId, Theme::label.withAlpha(0.7f));
+    addAndMakeVisible(githubLink);
 
     const int preferredHeight = juce::jmax(BandStrip::preferredHeight, MasterStrip::preferredHeight);
     setSize(940, preferredHeight + CrossoverControls::preferredHeight + 16);
@@ -58,6 +65,20 @@ void BanquiseAudioProcessorEditor::forceFullRelayout()
     repaintRecursively(*this);
 }
 
+juce::Rectangle<int> BanquiseAudioProcessorEditor::getBottomLeftTextArea() const
+{
+    const int margin = 12;
+    const int rowTop = getHeight() - CrossoverControls::preferredHeight;
+    const int rowHeight = CrossoverControls::preferredHeight;
+    const int lineHeight = 16;
+    const int numLines = 4; // name, version, copyright, github link
+    const int textBlockHeight = lineHeight * numLines;
+    const int textTop = rowTop + (rowHeight - textBlockHeight) / 2;
+    const int textWidth = 220;
+
+    return { margin, textTop, textWidth, textBlockHeight };
+}
+
 void BanquiseAudioProcessorEditor::paint(juce::Graphics &g)
 {
     g.fillAll(Theme::background);
@@ -77,32 +98,28 @@ void BanquiseAudioProcessorEditor::paint(juce::Graphics &g)
         g.drawImage(logoImage, logoBounds, juce::RectanglePlacement::centred);
     }
 
-    // bottom-right text
+    // bottom-left text
     if (auto *laf = dynamic_cast<BanquiseLookAndFeel *>(&getLookAndFeel()))
     {
-        const int margin = 12;
-        const int rowTop = getHeight() - CrossoverControls::preferredHeight;
-        const int rowHeight = CrossoverControls::preferredHeight;
+        const auto textArea = getBottomLeftTextArea();
         const int lineHeight = 16;
-        const int textBlockHeight = lineHeight * 3;
-        const int textTop = rowTop + (rowHeight - textBlockHeight) / 2;
-        const int textWidth = 220;
 
         g.setFont(laf->getBoldFont(13.0f));
         g.setColour(Theme::label);
         g.drawFittedText(JucePlugin_Name,
-                         margin, textTop, textWidth, lineHeight,
+                         textArea.getX(), textArea.getY(), textArea.getWidth(), lineHeight,
                          juce::Justification::centredLeft, 1);
 
         g.setFont(laf->getMonoFont(11.0f));
         g.setColour(Theme::label.withAlpha(0.7f));
         g.drawFittedText("v" + juce::String(JucePlugin_VersionString),
-                         margin, textTop + lineHeight, textWidth, lineHeight,
+                         textArea.getX(), textArea.getY() + lineHeight, textArea.getWidth(), lineHeight,
                          juce::Justification::centredLeft, 1);
 
         g.drawFittedText("2026, Maxence Marchand - GPL v3",
-                         margin, textTop + lineHeight * 2, textWidth, lineHeight,
+                         textArea.getX(), textArea.getY() + lineHeight * 2, textArea.getWidth(), lineHeight,
                          juce::Justification::centredLeft, 1);
+
     }
 }
 
@@ -118,4 +135,8 @@ void BanquiseAudioProcessorEditor::resized()
     midStrip.setBounds(bounds.removeFromLeft(stripWidth).reduced(3));
     highStrip.setBounds(bounds.removeFromLeft(stripWidth).reduced(3));
     masterStrip.setBounds(bounds.reduced(3));
+
+    const auto textArea = getBottomLeftTextArea();
+    const int lineHeight = 16;
+    githubLink.setBounds(textArea.getX(), textArea.getY() + lineHeight * 3, textArea.getWidth(), lineHeight);
 }
