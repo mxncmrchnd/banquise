@@ -14,8 +14,15 @@ void ThreeBandSplitter::prepare(const juce::dsp::ProcessSpec &spec)
     midHighLowPass.prepare(spec);
     midHighHighPass.prepare(spec);
 
-    setLowMidFrequency(lowMidFreq);
-    setMidHighFrequency(midHighFreq);
+    lowMidFreqSmoothed.reset(spec.sampleRate, freqRampSeconds);
+    midHighFreqSmoothed.reset(spec.sampleRate, freqRampSeconds);
+    lowMidFreqSmoothed.setCurrentAndTargetValue(lowMidFreq);
+    midHighFreqSmoothed.setCurrentAndTargetValue(midHighFreq);
+
+    lowMidLowPass.setCutoffFrequency(lowMidFreq);
+    lowMidHighPass.setCutoffFrequency(lowMidFreq);
+    midHighLowPass.setCutoffFrequency(midHighFreq);
+    midHighHighPass.setCutoffFrequency(midHighFreq);
 }
 
 void ThreeBandSplitter::reset()
@@ -34,7 +41,8 @@ void ThreeBandSplitter::setLowMidFrequency(float hz)
 
     lowMidFreq = juce::jlimit(floorHz, effectiveMax, hz);
 
-    applyBothFilters();
+    // Update the target only; process() advances toward it gradually.
+    lowMidFreqSmoothed.setTargetValue(lowMidFreq);
 }
 
 void ThreeBandSplitter::setMidHighFrequency(float hz)
@@ -45,15 +53,7 @@ void ThreeBandSplitter::setMidHighFrequency(float hz)
 
     midHighFreq = juce::jlimit(effectiveMin, ceilingHz, hz);
 
-    applyBothFilters();
-}
-
-void ThreeBandSplitter::applyBothFilters()
-{
-    lowMidLowPass.setCutoffFrequency(lowMidFreq);
-    lowMidHighPass.setCutoffFrequency(lowMidFreq);
-    midHighLowPass.setCutoffFrequency(midHighFreq);
-    midHighHighPass.setCutoffFrequency(midHighFreq);
+    midHighFreqSmoothed.setTargetValue(midHighFreq);
 }
 
 void ThreeBandSplitter::process(const juce::dsp::AudioBlock<float> &input,
@@ -66,22 +66,50 @@ void ThreeBandSplitter::process(const juce::dsp::AudioBlock<float> &input,
     jassert(midBlock.getNumChannels() == input.getNumChannels());
     jassert(highBlock.getNumChannels() == input.getNumChannels());
 
-    // Stage 1: split into low vs. (mid+high) at lowMidFreq
     lowBlock.copyFrom(input);
     highBlock.copyFrom(input);
 
-    juce::dsp::ProcessContextReplacing<float> lowContext(lowBlock);
-    lowMidLowPass.process(lowContext);
+    const auto numSamples = input.getNumSamples();
+    size_t start = 0;
 
-    juce::dsp::ProcessContextReplacing<float> combinedContext(highBlock);
-    lowMidHighPass.process(combinedContext);
+    // Process in small chunks, recomputing filter coefficients once per
+    // chunk from the smoothed frequency values. This bounds how large a
+    // single coefficient change can be, regardless of how abruptly the
+    // host automation moves the crossover parameter between blocks.
+    while (start < numSamples)
+    {
+        const size_t chunkSize = juce::jmin((size_t)coeffUpdateInterval, numSamples - start);
 
-    // Stage 2: split the combined mid+high signal (in highBlock) into mid vs. high
-    midBlock.copyFrom(highBlock);
+        const float lowMidNow = lowMidFreqSmoothed.getCurrentValue();
+        const float midHighNow = midHighFreqSmoothed.getCurrentValue();
+        lowMidFreqSmoothed.skip((int)chunkSize);
+        midHighFreqSmoothed.skip((int)chunkSize);
 
-    juce::dsp::ProcessContextReplacing<float> midContext(midBlock);
-    midHighLowPass.process(midContext);
+        lowMidLowPass.setCutoffFrequency(lowMidNow);
+        lowMidHighPass.setCutoffFrequency(lowMidNow);
+        midHighLowPass.setCutoffFrequency(midHighNow);
+        midHighHighPass.setCutoffFrequency(midHighNow);
 
-    juce::dsp::ProcessContextReplacing<float> highContext(highBlock);
-    midHighHighPass.process(highContext);
+        auto lowChunk = lowBlock.getSubBlock(start, chunkSize);
+        auto midChunk = midBlock.getSubBlock(start, chunkSize);
+        auto highChunk = highBlock.getSubBlock(start, chunkSize);
+
+        // Stage 1: split into low vs. (mid+high) at lowMidFreq
+        juce::dsp::ProcessContextReplacing<float> lowContext(lowChunk);
+        lowMidLowPass.process(lowContext);
+
+        juce::dsp::ProcessContextReplacing<float> combinedContext(highChunk);
+        lowMidHighPass.process(combinedContext);
+
+        // Stage 2: split the combined mid+high signal (in highChunk) into mid vs. high
+        midChunk.copyFrom(highChunk);
+
+        juce::dsp::ProcessContextReplacing<float> midContext(midChunk);
+        midHighLowPass.process(midContext);
+
+        juce::dsp::ProcessContextReplacing<float> highContext(highChunk);
+        midHighHighPass.process(highContext);
+
+        start += chunkSize;
+    }
 }
