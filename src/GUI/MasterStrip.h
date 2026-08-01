@@ -4,11 +4,14 @@
 #include "BandMeter.h"
 #include "StageSection.h"
 #include "LabeledKnob.h"
+#include "LightToggle.h"
 
-class MasterStrip : public juce::Component
+class MasterStrip : public juce::Component,
+                     private juce::Timer
 {
 public:
     explicit MasterStrip(BanquiseAudioProcessor &processorToUse);
+    ~MasterStrip() override;
 
     void paint(juce::Graphics &g) override;
     void resized() override;
@@ -20,6 +23,9 @@ public:
     static constexpr int preferredHeight = nameLabelHeight + StageSection::preferredHeight * 2 + sectionGap * 2 + gainRowHeight + toggleHeight;
 
 private:
+    void timerCallback() override;
+    void setPrePost (bool wantsPost);
+
     BanquiseAudioProcessor &processor;
 
     juce::Label nameLabel;
@@ -27,8 +33,8 @@ private:
     StageSection compressSection;
     StageSection boostSection;
     LabeledKnob gainKnob;
-    juce::TextButton prePostButton;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> prePostAttachment;
+    LightToggle preLight { "Pre" };
+    LightToggle postLight { "Post" };
 
     static constexpr float thresholdPaddingDb = 6.0f;
 
