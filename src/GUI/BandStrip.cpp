@@ -18,11 +18,9 @@ BandStrip::BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse)
     addAndMakeVisible(boostSection);
     addAndMakeVisible(gainKnob);
 
-    soloButton.setButtonText("Solo");
-    soloButton.setClickingTogglesState(false);
-    soloButton.onClick = [this]
+    soloLight.onClick = [this]
     { soloButtonClicked(); };
-    addAndMakeVisible(soloButton);
+    addAndMakeVisible(soloLight);
 
     auto &compressThresholdSlider = compressSection.getThresholdSlider();
     auto &boostThresholdSlider = boostSection.getThresholdSlider();
@@ -72,8 +70,7 @@ void BandStrip::timerCallback()
     const int currentIndex = (int)std::round(param->convertFrom0to1(param->getValue()));
     const bool isThisSoloed = (currentIndex == bandIndex + 1);
 
-    soloButton.setColour(juce::TextButton::buttonColourId, isThisSoloed ? Theme::highlight : Theme::surfaceRaised);
-    soloButton.setColour(juce::TextButton::textColourOffId, isThisSoloed ? Theme::surfaceDarkest : Theme::label);
+    soloLight.setLit(isThisSoloed);
 }
 
 void BandStrip::paint(juce::Graphics &g)
@@ -89,7 +86,7 @@ void BandStrip::resized()
     bandNameLabel.setBounds(bounds.removeFromTop(nameLabelHeight));
 
     auto soloArea = bounds.removeFromBottom(soloHeight);
-    soloButton.setBounds(soloArea.reduced(40, 2));
+    soloLight.setBounds(soloArea.withSizeKeepingCentre(juce::jmin(soloArea.getWidth(), 70), soloHeight).reduced(0, 2));
 
     auto meterArea = bounds.removeFromLeft(BandMeter::preferredWidth + 6);
     meter.setBounds(meterArea.reduced(3).withTrimmedLeft(4));

@@ -44,6 +44,7 @@ target_sources(Banquise
         src/GUI/BandMeter.cpp
         src/GUI/LabeledKnob.cpp
         src/GUI/StageSection.cpp
+        src/GUI/LightToggle.cpp
         src/GUI/BandStrip.cpp
         src/GUI/MasterStrip.cpp
         src/GUI/CrossoverControls.cpp

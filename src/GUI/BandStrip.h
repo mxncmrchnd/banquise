@@ -4,9 +4,9 @@
 #include "BandMeter.h"
 #include "StageSection.h"
 #include "LabeledKnob.h"
+#include "LightToggle.h"
 
-class BandStrip : public juce::Component,
-                  private juce::Timer
+class BandStrip : public juce::Component, private juce::Timer
 {
 public:
     BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse);
@@ -33,7 +33,7 @@ private:
     StageSection compressSection;
     StageSection boostSection;
     LabeledKnob gainKnob;
-    juce::TextButton soloButton;
+    LightToggle soloLight { "Solo" };
 
     static constexpr float thresholdPaddingDb = 6.0f;
 
