@@ -42,6 +42,13 @@ namespace ParamIDs
         return "band_" + bandName(bandIndex) + "_gain";
     }
 
+    inline juce::String bandBoostRangeParam(int bandIndex)
+    {
+        return bandParam(bandIndex, "boost", "range");
+    }
+
+    static const juce::String masterBoostRange = "master_boost_range";
+    static const juce::String mix = "mix";
     static const juce::String masterGain = "master_gain";
     static const juce::String solo = "solo";
     static const juce::String masterPrePost = "master_prepost";

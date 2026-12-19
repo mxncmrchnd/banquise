@@ -6,6 +6,7 @@ BandStrip::BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse)
       meter(processor.bands[(size_t)bandIndex]),
       compressSection(processor.apvts, "band_" + ParamIDs::bandName(bandIndex) + "_compress", "Compress"),
       boostSection(processor.apvts, "band_" + ParamIDs::bandName(bandIndex) + "_boost", "Boost"),
+      boostRangeKnob(processor.apvts, ParamIDs::bandBoostRangeParam(bandIndex), "Boost Range", true, " dB"),
       gainKnob(processor.apvts, ParamIDs::bandGainParam(bandIndex), "Gain", true, " dB")
 {
     bandNameLabel.setText(ParamIDs::bandName(bandIndex).toUpperCase(), juce::dontSendNotification);
@@ -16,28 +17,21 @@ BandStrip::BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse)
     addAndMakeVisible(meter);
     addAndMakeVisible(compressSection);
     addAndMakeVisible(boostSection);
+    addAndMakeVisible(boostRangeKnob);
     addAndMakeVisible(gainKnob);
 
     soloLight.onClick = [this]
     { soloButtonClicked(); };
     addAndMakeVisible(soloLight);
 
-    auto &compressThresholdSlider = compressSection.getThresholdSlider();
-    auto &boostThresholdSlider = boostSection.getThresholdSlider();
+    auto &compressThreshold = compressSection.getThresholdKnob();
+    auto &boostThreshold = boostSection.getThresholdKnob();
 
-    boostThresholdSlider.onValueChange = [&compressThresholdSlider, &boostThresholdSlider]
-    {
-        const double maxAllowed = compressThresholdSlider.getValue() - thresholdPaddingDb;
-        if (boostThresholdSlider.getValue() > maxAllowed)
-            boostThresholdSlider.setValue(maxAllowed, juce::sendNotificationSync);
-    };
+    boostThreshold.limitUserValue = [&compressThreshold](double value)
+    { return juce::jmin(value, compressThreshold.getSlider().getValue() - thresholdPaddingDb); };
 
-    compressThresholdSlider.onValueChange = [&compressThresholdSlider, &boostThresholdSlider]
-    {
-        const double minAllowed = boostThresholdSlider.getValue() + thresholdPaddingDb;
-        if (compressThresholdSlider.getValue() < minAllowed)
-            compressThresholdSlider.setValue(minAllowed, juce::sendNotificationSync);
-    };
+    compressThreshold.limitUserValue = [&boostThreshold](double value)
+    { return juce::jmax(value, boostThreshold.getSlider().getValue() + thresholdPaddingDb); };
 
     startTimerHz(30);
 }
@@ -97,5 +91,6 @@ void BandStrip::resized()
     bounds.removeFromTop(sectionGap);
 
     auto gainRow = bounds.removeFromTop(gainRowHeight);
-    gainKnob.setBounds(gainRow.withSizeKeepingCentre(juce::jmin(gainRow.getWidth(), 80), gainRowHeight));
+    boostRangeKnob.setBounds(gainRow.removeFromLeft(gainRow.getWidth() / 2));
+    gainKnob.setBounds(gainRow);
 }

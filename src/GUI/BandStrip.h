@@ -32,6 +32,7 @@ private:
     BandMeter meter;
     StageSection compressSection;
     StageSection boostSection;
+    LabeledKnob boostRangeKnob;
     LabeledKnob gainKnob;
     LightToggle soloLight { "Solo" };
 

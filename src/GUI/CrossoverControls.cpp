@@ -3,27 +3,19 @@
 
 CrossoverControls::CrossoverControls(BanquiseAudioProcessor &processorToUse)
     : lowMidKnob(processorToUse.apvts, ParamIDs::crossoverLowMid, "Low/Mid", true, " Hz"),
-      midHighKnob(processorToUse.apvts, ParamIDs::crossoverMidHigh, "Mid/High", true, " Hz")
+      midHighKnob(processorToUse.apvts, ParamIDs::crossoverMidHigh, "Mid/High", true, " Hz"),
+      mixKnob(processorToUse.apvts, ParamIDs::mix, "Mix", true, " %")
 {
     addAndMakeVisible(lowMidKnob);
     addAndMakeVisible(midHighKnob);
 
-    auto &lowMidSlider = lowMidKnob.getSlider();
-    auto &midHighSlider = midHighKnob.getSlider();
+    addAndMakeVisible(mixKnob);
 
-    midHighSlider.onValueChange = [&lowMidSlider, &midHighSlider]
-    {
-        const double minAllowed = lowMidSlider.getValue() * minCrossoverRatio;
-        if (midHighSlider.getValue() < minAllowed)
-            midHighSlider.setValue(minAllowed, juce::sendNotificationSync);
-    };
+    midHighKnob.limitUserValue = [this](double value)
+    { return juce::jmax(value, lowMidKnob.getSlider().getValue() * minCrossoverRatio); };
 
-    lowMidSlider.onValueChange = [&lowMidSlider, &midHighSlider]
-    {
-        const double maxAllowed = midHighSlider.getValue() / minCrossoverRatio;
-        if (lowMidSlider.getValue() > maxAllowed)
-            lowMidSlider.setValue(maxAllowed, juce::sendNotificationSync);
-    };
+    lowMidKnob.limitUserValue = [this](double value)
+    { return juce::jmin(value, midHighKnob.getSlider().getValue() / minCrossoverRatio); };
 }
 
 void CrossoverControls::resized()
@@ -34,4 +26,7 @@ void CrossoverControls::resized()
     lowMidKnob.setBounds(juce::Rectangle<int>(0, 0, knobWidth, getHeight()).withCentre({stripWidth, getHeight() / 2}));
 
     midHighKnob.setBounds(juce::Rectangle<int>(0, 0, knobWidth, getHeight()).withCentre({stripWidth * 2, getHeight() / 2}));
+
+    // Between the crossovers and the logo
+    mixKnob.setBounds(juce::Rectangle<int>(0, 0, knobWidth, getHeight()).withCentre({stripWidth * 2 + 150, getHeight() / 2}));
 }

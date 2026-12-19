@@ -15,6 +15,18 @@ LabeledKnob::LabeledKnob (juce::AudioProcessorValueTreeState& apvts, const juce:
         slider.setColour (juce::Slider::textBoxOutlineColourId, Theme::label);
     }
 
+    slider.onDragStart = [this] { userIsChanging = true; };
+    slider.onDragEnd = [this] { userIsChanging = false; };
+    slider.onValueChange = [this]
+    {
+        if (! userIsChanging || limitUserValue == nullptr)
+            return;
+
+        const double limited = limitUserValue (slider.getValue());
+        if (limited != slider.getValue())
+            slider.setValue (limited, juce::sendNotificationSync);
+    };
+
     addAndMakeVisible (slider);
 
     label.setText (displayLabel, juce::dontSendNotification);

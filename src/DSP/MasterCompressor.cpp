@@ -4,8 +4,7 @@ MasterCompressor::MasterCompressor() = default;
 
 void MasterCompressor::prepare(const juce::dsp::ProcessSpec &spec)
 {
-    compressStage.prepare(spec);
-    boostStage.prepare(spec);
+    dynamics.prepare(spec);
 
     gain.prepare(spec);
     gain.setRampDurationSeconds(0.02);
@@ -13,35 +12,13 @@ void MasterCompressor::prepare(const juce::dsp::ProcessSpec &spec)
 
 void MasterCompressor::reset()
 {
-    compressStage.reset();
-    boostStage.reset();
+    dynamics.reset();
     gain.reset();
 }
 
-void MasterCompressor::setCompressParameters(float thresholdDb, float ratio, float attackMs,
-                                             float releaseMs)
+void MasterCompressor::setParameters(const DynamicsStage::Params &compress, const DynamicsStage::Params &boost, float boostRangeDb)
 {
-    const float structuralMin = floorDb + thresholdPaddingDb;
-    const float dynamicMin = boostParams.thresholdDb + thresholdPaddingDb;
-    const float effectiveMin = juce::jmax(structuralMin, dynamicMin);
-
-    compressParams = {juce::jlimit(effectiveMin, ceilingDb, thresholdDb),
-                      ratio, attackMs, releaseMs};
-
-    applyBothStages();
-}
-
-void MasterCompressor::setBoostParameters(float thresholdDb, float ratio, float attackMs,
-                                          float releaseMs)
-{
-    const float structuralMax = ceilingDb - thresholdPaddingDb;
-    const float dynamicMax = compressParams.thresholdDb - thresholdPaddingDb;
-    const float effectiveMax = juce::jmin(structuralMax, dynamicMax);
-
-    boostParams = {juce::jlimit(floorDb, effectiveMax, thresholdDb),
-                   ratio, attackMs, releaseMs};
-
-    applyBothStages();
+    dynamics.setParameters(compress, boost, boostRangeDb);
 }
 
 void MasterCompressor::setGainDb(float gainDb)
@@ -49,29 +26,21 @@ void MasterCompressor::setGainDb(float gainDb)
     gain.setGainDecibels(gainDb);
 }
 
-void MasterCompressor::applyBothStages()
-{
-    compressStage.setParameters(compressParams.thresholdDb, compressParams.ratio,
-                                compressParams.attackMs, compressParams.releaseMs);
-
-    boostStage.setParameters(boostParams.thresholdDb, boostParams.ratio,
-                             boostParams.attackMs, boostParams.releaseMs);
-}
-
 void MasterCompressor::process(juce::dsp::AudioBlock<float> &block)
 {
-    updateLevel(preLevel, block);
+    pushPeak(inputLevel, block);
 
-    compressStage.process(block);
-    boostStage.process(block);
-
-    updateLevel(postLevel, block);
+    dynamics.process(block);
+    compressionDb.push(dynamics.getBlockCompressionDb());
+    boostDb.push(dynamics.getBlockBoostDb());
 
     juce::dsp::ProcessContextReplacing<float> gainContext(block);
     gain.process(gainContext);
+
+    pushPeak(outputLevel, block);
 }
 
-void MasterCompressor::updateLevel(std::atomic<float> &target, const juce::dsp::AudioBlock<float> &block)
+void MasterCompressor::pushPeak(PeakReadout &target, const juce::dsp::AudioBlock<float> &block)
 {
     float peak = 0.0f;
 
@@ -82,5 +51,5 @@ void MasterCompressor::updateLevel(std::atomic<float> &target, const juce::dsp::
             peak = juce::jmax(peak, std::abs(data[i]));
     }
 
-    target.store(peak);
+    target.push(peak);
 }

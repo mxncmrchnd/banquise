@@ -12,8 +12,13 @@ public:
 
     juce::Slider &getSlider() { return slider; }
 
+    // Limits the value while the user moves the knob. Values from the host
+    // (session load, automation) are always shown as they are.
+    std::function<double(double)> limitUserValue;
+
 private:
     juce::Slider slider;
+    bool userIsChanging = false;
     juce::Label label;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
 

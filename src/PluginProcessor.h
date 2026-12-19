@@ -55,9 +55,22 @@ public:
 
 private:
     ThreeBandSplitter splitter;
-    juce::AudioBuffer<float> lowBuffer, midBuffer, highBuffer;
+    juce::AudioBuffer<float> lowBuffer, midBuffer, highBuffer, dryBuffer;
 
     int soloedBand = -1;
+
+    // Solo and pre/post changes are faded so they don't click: solo through
+    // the band mix gains, pre/post by dipping the output around the switch.
+    std::array<juce::SmoothedValue<float>, 3> bandMixGains;
+    juce::SmoothedValue<float> prePostFade;
+    MasterCompressor::PrePost requestedPrePost = MasterCompressor::PrePost::Post;
+    juce::SmoothedValue<float> wetAmount;
+    static constexpr double switchFadeSeconds = 0.01;
+
+    // Solo is for listening to one processed band, so it leaves the dry signal out.
+    float getTargetWetAmount() const { return soloedBand == -1 ? mixParam->load() * 0.01f : 1.0f; }
+
+    bool isBandAudible(int band) const { return soloedBand == -1 || soloedBand == band; }
 
     void updateParametersFromState();
 
@@ -67,18 +80,25 @@ private:
         std::atomic<float> *ratio = nullptr;
         std::atomic<float> *attack = nullptr;
         std::atomic<float> *release = nullptr;
+
+        DynamicsStage::Params load() const
+        {
+            return {threshold->load(), ratio->load(), attack->load(), release->load()};
+        }
     };
 
     struct BandParamPointers
     {
         StageParamPointers compress;
         StageParamPointers boost;
+        std::atomic<float> *boostRange = nullptr;
         std::atomic<float> *gain = nullptr;
     };
 
     std::array<BandParamPointers, 3> bandParamPointers;
     BandParamPointers masterParamPointers;
 
+    std::atomic<float> *mixParam = nullptr;
     std::atomic<float> *soloParam = nullptr;
     std::atomic<float> *masterPrePostParam = nullptr;
     std::atomic<float> *crossoverLowMidParam = nullptr;

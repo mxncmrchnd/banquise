@@ -1,7 +1,7 @@
 #pragma once
 
 #include <juce_dsp/juce_dsp.h>
-#include "CompressorStage.h"
+#include "DynamicsStage.h"
 #include "MeterSource.h"
 
 class MasterCompressor : public MeterSource
@@ -18,15 +18,11 @@ public:
     void prepare(const juce::dsp::ProcessSpec &spec);
     void reset();
 
-    void setCompressParameters(float thresholdDb, float ratio, float attackMs, float releaseMs);
-    void setBoostParameters(float thresholdDb, float ratio, float attackMs, float releaseMs);
+    void setParameters(const DynamicsStage::Params &compress, const DynamicsStage::Params &boost, float boostRangeDb);
     void setGainDb(float gainDb);
 
-    float getCompressThresholdDb() const override { return compressParams.thresholdDb; }
-    float getBoostThresholdDb() const override { return boostParams.thresholdDb; }
-
-    float getPreLevel() const override { return preLevel.load(); }
-    float getPostLevel() const override { return postLevel.load(); }
+    float getCompressThresholdDb() const override { return dynamics.getCompressThresholdDb(); }
+    float getBoostThresholdDb() const override { return dynamics.getBoostThresholdDb(); }
 
     void setPrePost(PrePost newMode) { mode = newMode; }
     PrePost getPrePost() const { return mode; }
@@ -34,31 +30,10 @@ public:
     void process(juce::dsp::AudioBlock<float> &block);
 
 private:
-    CompressorStage compressStage{CompressorStage::Direction::Downward};
-    CompressorStage boostStage{CompressorStage::Direction::Upward};
+    DynamicsStage dynamics;
     juce::dsp::Gain<float> gain;
 
     PrePost mode = PrePost::Post;
 
-    std::atomic<float> preLevel{0.0f};
-    std::atomic<float> postLevel{0.0f};
-
-    void updateLevel(std::atomic<float> &target, const juce::dsp::AudioBlock<float> &block);
-
-    static constexpr float thresholdPaddingDb = 6.0f;
-    static constexpr float floorDb = -60.0f;
-    static constexpr float ceilingDb = 0.0f;
-
-    struct StageParams
-    {
-        float thresholdDb;
-        float ratio;
-        float attackMs;
-        float releaseMs;
-    };
-
-    StageParams compressParams{-6.0f, 2.0f, 15.0f, 150.0f};
-    StageParams boostParams{-50.0f, 2.0f, 30.0f, 250.0f};
-
-    void applyBothStages();
+    static void pushPeak(PeakReadout &target, const juce::dsp::AudioBlock<float> &block);
 };

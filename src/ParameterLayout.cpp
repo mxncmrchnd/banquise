@@ -29,10 +29,15 @@ namespace
             juce::ParameterID { idPrefix + "_release", 1 }, displayPrefix + " Release",
             Range { 1.0f, 1000.0f, 0.1f, 0.3f }, 100.0f,
             juce::AudioParameterFloatAttributes().withLabel ("ms")));
+    }
 
+    // The most gain the boost can add
+    void addBoostRange (juce::AudioProcessorValueTreeState::ParameterLayout& layout,
+                        const juce::String& id, const juce::String& displayPrefix)
+    {
         layout.add (std::make_unique<Param> (
-            juce::ParameterID { idPrefix + "_gain", 1 }, displayPrefix + " Gain",
-            Range { -24.0f, 24.0f, 0.1f }, 0.0f,
+            juce::ParameterID { id, 1 }, displayPrefix + " Boost Range",
+            Range { 0.0f, 24.0f, 0.1f }, 9.0f,
             juce::AudioParameterFloatAttributes().withLabel ("dB")));
     }
 }
@@ -56,7 +61,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterLayout::create()
                         displayName + " Boost",
                         -40.0f);
 
-        // Per-band overall makeup gain (separate from the compress/boost stage gains above)
+        addBoostRange (layout, ParamIDs::bandBoostRangeParam (band), displayName);
+
+        // Per-band makeup gain
         layout.add (std::make_unique<Param> (
             juce::ParameterID { ParamIDs::bandGainParam (band), 1 }, displayName + " Gain",
             Range { -24.0f, 24.0f, 0.1f }, 0.0f,
@@ -66,12 +73,19 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterLayout::create()
     // Master compress + boost
     addStageParams (layout, "master_compress", "Master Compress", -6.0f);
     addStageParams (layout, "master_boost", "Master Boost", -50.0f);
+    addBoostRange (layout, ParamIDs::masterBoostRange, "Master");
 
     // Master overall makeup gain
     layout.add (std::make_unique<Param> (
         juce::ParameterID { ParamIDs::masterGain, 1 }, "Master Gain",
         Range { -24.0f, 24.0f, 0.1f }, 0.0f,
         juce::AudioParameterFloatAttributes().withLabel ("dB")));
+
+    // Dry/wet mix
+    layout.add (std::make_unique<Param> (
+        juce::ParameterID { ParamIDs::mix, 1 }, "Mix",
+        Range { 0.0f, 100.0f, 0.1f }, 100.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("%")));
 
     // Master pre/post
     layout.add (std::make_unique<juce::AudioParameterChoice> (

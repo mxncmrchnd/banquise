@@ -3,6 +3,7 @@
 #include "../PluginProcessor.h"
 #include "LabeledKnob.h"
 
+// The bottom row: crossover frequencies and dry/wet mix.
 class CrossoverControls : public juce::Component
 {
 public:
@@ -15,6 +16,7 @@ public:
 private:
     LabeledKnob lowMidKnob;
     LabeledKnob midHighKnob;
+    LabeledKnob mixKnob;
 
     static constexpr float minCrossoverRatio = 1.26f;
 

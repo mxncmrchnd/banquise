@@ -90,10 +90,10 @@ void BanquiseAudioProcessorEditor::paint(juce::Graphics &g)
         const int rowTop = getHeight() - CrossoverControls::preferredHeight;
         const int rowHeight = CrossoverControls::preferredHeight;
 
-        const float logoHeight = (float)rowHeight;
+        const float logoHeight = 64.0f; // leaves room for the mix knob
         const float logoWidth = logoHeight * (float)logoImage.getWidth() / (float)logoImage.getHeight();
 
-        juce::Rectangle<float> logoBounds(getWidth() - margin - logoWidth, (float)rowTop, logoWidth, logoHeight);
+        juce::Rectangle<float> logoBounds(getWidth() - margin - logoWidth, (float)rowTop + ((float)rowHeight - logoHeight) * 0.5f, logoWidth, logoHeight);
 
         g.drawImage(logoImage, logoBounds, juce::RectanglePlacement::centred);
     }

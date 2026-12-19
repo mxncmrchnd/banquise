@@ -12,7 +12,7 @@ public:
     void paint(juce::Graphics &g) override;
     void resized() override;
 
-    juce::Slider &getThresholdSlider() { return threshold.getSlider(); }
+    LabeledKnob &getThresholdKnob() { return threshold; }
 
     static constexpr int titleHeight = 16;
     static constexpr int rowHeight = 74;

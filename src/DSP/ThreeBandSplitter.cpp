@@ -2,27 +2,33 @@
 
 void ThreeBandSplitter::prepare(const juce::dsp::ProcessSpec &spec)
 {
+    sampleRate = spec.sampleRate;
+    updateFrequencies();
+
     using Type = juce::dsp::LinkwitzRileyFilter<float>::Type;
 
     lowMidLowPass.setType(Type::lowpass);
     lowMidHighPass.setType(Type::highpass);
     midHighLowPass.setType(Type::lowpass);
     midHighHighPass.setType(Type::highpass);
+    lowAllPass.setType(Type::allpass);
+    dryLowMidAllPass.setType(Type::allpass);
+    dryMidHighAllPass.setType(Type::allpass);
 
     lowMidLowPass.prepare(spec);
     lowMidHighPass.prepare(spec);
     midHighLowPass.prepare(spec);
     midHighHighPass.prepare(spec);
+    lowAllPass.prepare(spec);
+    dryLowMidAllPass.prepare(spec);
+    dryMidHighAllPass.prepare(spec);
 
     lowMidFreqSmoothed.reset(spec.sampleRate, freqRampSeconds);
     midHighFreqSmoothed.reset(spec.sampleRate, freqRampSeconds);
     lowMidFreqSmoothed.setCurrentAndTargetValue(lowMidFreq);
     midHighFreqSmoothed.setCurrentAndTargetValue(midHighFreq);
 
-    lowMidLowPass.setCutoffFrequency(lowMidFreq);
-    lowMidHighPass.setCutoffFrequency(lowMidFreq);
-    midHighLowPass.setCutoffFrequency(midHighFreq);
-    midHighHighPass.setCutoffFrequency(midHighFreq);
+    setCutoffs(lowMidFreq, midHighFreq);
 }
 
 void ThreeBandSplitter::reset()
@@ -31,40 +37,52 @@ void ThreeBandSplitter::reset()
     lowMidHighPass.reset();
     midHighLowPass.reset();
     midHighHighPass.reset();
+    lowAllPass.reset();
+    dryLowMidAllPass.reset();
+    dryMidHighAllPass.reset();
 }
 
-void ThreeBandSplitter::setLowMidFrequency(float hz)
+void ThreeBandSplitter::setFrequencies(float lowMidHz, float midHighHz)
 {
-    const float structuralMax = ceilingHz / minCrossoverRatio;
-    const float dynamicMax = midHighFreq / minCrossoverRatio;
-    const float effectiveMax = juce::jmin(structuralMax, dynamicMax);
+    requestedLowMid = lowMidHz;
+    requestedMidHigh = midHighHz;
+    updateFrequencies();
+}
 
-    lowMidFreq = juce::jlimit(floorHz, effectiveMax, hz);
+void ThreeBandSplitter::updateFrequencies()
+{
+    const float maxHz = juce::jmin(ceilingHz, (float)sampleRate * maxSampleRateRatio);
 
-    // Update the target only; process() advances toward it gradually.
+    lowMidFreq = juce::jlimit(floorHz, maxHz / minCrossoverRatio, requestedLowMid);
+    midHighFreq = juce::jlimit(juce::jmin(lowMidFreq * minCrossoverRatio, maxHz), maxHz, requestedMidHigh);
+
+    // Update the targets only; process() advances toward them gradually.
     lowMidFreqSmoothed.setTargetValue(lowMidFreq);
+    midHighFreqSmoothed.setTargetValue(midHighFreq);
 }
 
-void ThreeBandSplitter::setMidHighFrequency(float hz)
+void ThreeBandSplitter::setCutoffs(float lowMidHz, float midHighHz)
 {
-    const float structuralMin = floorHz * minCrossoverRatio;
-    const float dynamicMin = lowMidFreq * minCrossoverRatio;
-    const float effectiveMin = juce::jmax(structuralMin, dynamicMin);
-
-    midHighFreq = juce::jlimit(effectiveMin, ceilingHz, hz);
-
-    midHighFreqSmoothed.setTargetValue(midHighFreq);
+    lowMidLowPass.setCutoffFrequency(lowMidHz);
+    lowMidHighPass.setCutoffFrequency(lowMidHz);
+    midHighLowPass.setCutoffFrequency(midHighHz);
+    midHighHighPass.setCutoffFrequency(midHighHz);
+    lowAllPass.setCutoffFrequency(midHighHz);
+    dryLowMidAllPass.setCutoffFrequency(lowMidHz);
+    dryMidHighAllPass.setCutoffFrequency(midHighHz);
 }
 
 void ThreeBandSplitter::process(const juce::dsp::AudioBlock<float> &input,
                                 juce::dsp::AudioBlock<float> &lowBlock,
                                 juce::dsp::AudioBlock<float> &midBlock,
-                                juce::dsp::AudioBlock<float> &highBlock)
+                                juce::dsp::AudioBlock<float> &highBlock,
+                                juce::dsp::AudioBlock<float> &dryBlock)
 {
     jassert(lowBlock.getNumChannels() == input.getNumChannels());
     jassert(lowBlock.getNumSamples() == input.getNumSamples());
     jassert(midBlock.getNumChannels() == input.getNumChannels());
     jassert(highBlock.getNumChannels() == input.getNumChannels());
+    jassert(dryBlock.getNumChannels() == input.getNumChannels());
 
     lowBlock.copyFrom(input);
     highBlock.copyFrom(input);
@@ -85,10 +103,7 @@ void ThreeBandSplitter::process(const juce::dsp::AudioBlock<float> &input,
         lowMidFreqSmoothed.skip((int)chunkSize);
         midHighFreqSmoothed.skip((int)chunkSize);
 
-        lowMidLowPass.setCutoffFrequency(lowMidNow);
-        lowMidHighPass.setCutoffFrequency(lowMidNow);
-        midHighLowPass.setCutoffFrequency(midHighNow);
-        midHighHighPass.setCutoffFrequency(midHighNow);
+        setCutoffs(lowMidNow, midHighNow);
 
         auto lowChunk = lowBlock.getSubBlock(start, chunkSize);
         auto midChunk = midBlock.getSubBlock(start, chunkSize);
@@ -97,6 +112,7 @@ void ThreeBandSplitter::process(const juce::dsp::AudioBlock<float> &input,
         // Stage 1: split into low vs. (mid+high) at lowMidFreq
         juce::dsp::ProcessContextReplacing<float> lowContext(lowChunk);
         lowMidLowPass.process(lowContext);
+        lowAllPass.process(lowContext);
 
         juce::dsp::ProcessContextReplacing<float> combinedContext(highChunk);
         lowMidHighPass.process(combinedContext);
@@ -109,6 +125,11 @@ void ThreeBandSplitter::process(const juce::dsp::AudioBlock<float> &input,
 
         juce::dsp::ProcessContextReplacing<float> highContext(highChunk);
         midHighHighPass.process(highContext);
+
+        auto dryChunk = dryBlock.getSubBlock(start, chunkSize);
+        juce::dsp::ProcessContextReplacing<float> dryContext(dryChunk);
+        dryLowMidAllPass.process(dryContext);
+        dryMidHighAllPass.process(dryContext);
 
         start += chunkSize;
     }
