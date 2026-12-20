@@ -3,6 +3,9 @@
 
 void Knob::mouseDown(const juce::MouseEvent &e)
 {
+    if (e.mods.isPopupMenu())
+        return;
+
     juce::Slider::mouseDown(e); // starts the gesture
     lastDragY = e.position.y;
     dragProportion = valueToProportionOfLength(getValue());
@@ -28,7 +31,7 @@ LabeledKnob::LabeledKnob(juce::AudioProcessorValueTreeState &apvts, const juce::
     slider.setSliderStyle(juce::Slider::RotaryVerticalDrag);
     // 270 degrees, with the gap at the bottom
     slider.setRotaryParameters(juce::MathConstants<float>::pi * 1.25f, juce::MathConstants<float>::pi * 2.75f, true);
-    slider.setTextBoxStyle(stacked ? juce::Slider::TextBoxBelow : juce::Slider::TextBoxRight, true, stacked ? 70 : 56, textHeight);
+    slider.setTextBoxStyle(stacked ? juce::Slider::TextBoxBelow : juce::Slider::TextBoxRight, false, stacked ? 70 : 56, textHeight);
     slider.setTextValueSuffix(unitSuffix);
 
     slider.onDragStart = [this]
@@ -55,6 +58,10 @@ LabeledKnob::LabeledKnob(juce::AudioProcessorValueTreeState &apvts, const juce::
     addAndMakeVisible(label);
 
     attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, paramID, slider);
+
+    // After the attachment, which sets its own. Accepts a decimal comma.
+    slider.valueFromTextFunction = [](const juce::String &text)
+    { return text.replaceCharacter(',', '.').getDoubleValue(); };
 }
 
 void LabeledKnob::resized()

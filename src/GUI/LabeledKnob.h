@@ -14,7 +14,8 @@ private:
     double dragProportion = 0.0;
 };
 
-// A knob attached to a parameter, with its name and value
+// A knob attached to a parameter, with its name and value. Click the value to
+// type one, double-click the knob to reset it.
 class LabeledKnob : public juce::Component
 {
 public:

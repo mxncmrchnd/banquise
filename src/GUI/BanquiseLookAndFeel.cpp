@@ -7,6 +7,8 @@ BanquiseLookAndFeel::BanquiseLookAndFeel()
 
     setColour(juce::ResizableWindow::backgroundColourId, Theme::bg);
     setColour(juce::Label::textColourId, Theme::textMuted);
+    setColour(juce::Label::outlineWhenEditingColourId, Theme::accent);
+    setColour(juce::CaretComponent::caretColourId, Theme::text);
     setColour(juce::Slider::textBoxTextColourId, Theme::textMuted);
     setColour(juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
     setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
@@ -24,6 +26,23 @@ juce::Label *BanquiseLookAndFeel::createSliderTextBox(juce::Slider &slider)
     label->setBorderSize({});
     if (slider.getTextBoxPosition() == juce::Slider::TextBoxRight)
         label->setJustificationType(juce::Justification::centredLeft);
+
+    // While typing a value
+    label->setColour(juce::TextEditor::textColourId, Theme::text);
+    label->setColour(juce::TextEditor::backgroundColourId, Theme::bg);
+    label->setColour(juce::TextEditor::highlightColourId, Theme::accent.withAlpha(0.35f));
+    label->setColour(juce::TextEditor::highlightedTextColourId, Theme::text);
+    label->onEditorShow = [label]
+    {
+        if (auto *editor = label->getCurrentTextEditor())
+        {
+            // The default margins don't fit in such a small box
+            editor->setBorder({});
+            editor->setIndents(2, 0);
+            editor->setJustification(label->getJustificationType());
+        }
+    };
+
     return label;
 }
 

@@ -4,7 +4,7 @@
 
 Banquise is a multiband, bidirectional compressor, built with JUCE.
 
-![Version](https://img.shields.io/badge/version-0.0.2-99ccff?style=flat-square&labelColor=13171c)
+![Version](https://img.shields.io/badge/version-0.0.3-99ccff?style=flat-square&labelColor=13171c)
 ![License](https://img.shields.io/badge/license-GPL%20v3-99ccff?style=flat-square&labelColor=13171c)
 ![Language](https://img.shields.io/badge/language-C%2B%2B17-99ccff?style=flat-square&labelColor=13171c)
 ![Formats](https://img.shields.io/badge/formats-VST3%20%7C%20AU%20%7C%20Standalone-99ccff?style=flat-square&labelColor=13171c)

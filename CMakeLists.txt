@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(Banquise VERSION 0.0.2)
+project(Banquise VERSION 0.0.3)
 
 # JUCE: use a local checkout if JUCE_DIR is given (cmake -B build -DJUCE_DIR=path/to/JUCE),
 # otherwise download it.
