@@ -4,7 +4,7 @@
 
 Banquise is a multiband, bidirectional compressor, built with JUCE.
 
-![Version](https://img.shields.io/badge/version-0.0.3-99ccff?style=flat-square&labelColor=13171c)
+![Version](https://img.shields.io/badge/version-1.0.0-99ccff?style=flat-square&labelColor=13171c)
 ![License](https://img.shields.io/badge/license-GPL%20v3-99ccff?style=flat-square&labelColor=13171c)
 ![Language](https://img.shields.io/badge/language-C%2B%2B17-99ccff?style=flat-square&labelColor=13171c)
 ![Formats](https://img.shields.io/badge/formats-VST3%20%7C%20AU%20%7C%20Standalone-99ccff?style=flat-square&labelColor=13171c)
@@ -68,6 +68,30 @@ JUCE is downloaded automatically. To use a local copy instead, add `-DJUCE_DIR=p
 The built plugin and app are in `build/Banquise_artefacts/Release`.
 
 ## Features
+
+**Bands**
+- 3 bands (low, mid, high) with adjustable crossovers: low/mid from 20 Hz to 2 kHz, mid/high from 200 Hz to 20 kHz
+- Linkwitz-Riley filters (24 dB/octave), phase-compensated so the bands add up to a flat response
+- Solo on each band
+
+**Dynamics**, on each band and on the master
+- Compress: turns down what is above its threshold
+- Boost: turns up what is below its threshold, with an adjustable range (0 to 24 dB)
+- Threshold, ratio (1:1 to 20:1), attack and release for both
+- Soft knee, and the same gain on left and right to keep the stereo image
+- Boost backs off on loud transients, and fades out below -70 dB
+- Output gain
+
+**Master**
+- Before (Pre) or after (Post) the bands
+- Off by default: both of its ratios start at 1:1
+
+**Mix**
+- Dry/wet for parallel compression, without comb filtering
+
+**Interface**
+- Input and output level, thresholds and gain change shown on each band and on the master
+- Drag a knob to adjust it (Shift for fine), double-click to reset it, click its value to type one
 
 ## Dependencies
 
