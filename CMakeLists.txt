@@ -19,7 +19,7 @@ else()
     FetchContent_MakeAvailable(juce)
 endif()
 
-set(BANQUISE_FORMATS VST3 Standalone)
+set(BANQUISE_FORMATS VST3)
 if(APPLE)
     list(APPEND BANQUISE_FORMATS AU)
 endif()

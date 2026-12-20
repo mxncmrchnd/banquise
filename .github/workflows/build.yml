@@ -4,7 +4,6 @@
 # - On a tag "vX.Y.Z": build, then publish a DRAFT GitHub release with:
 #     * Banquise-X.Y.Z-VST3.zip          one VST3 bundle containing Windows, macOS (universal) and Linux binaries
 #     * Banquise-X.Y.Z-macOS-AU.zip      Audio Unit for Logic / GarageBand (only if AU is in FORMATS)
-#     * Banquise-X.Y.Z-Standalone-*.zip  standalone app per platform
 #   The tag must match project(Banquise VERSION X.Y.Z) in CMakeLists.txt, or the run fails.
 
 name: Build
@@ -145,10 +144,6 @@ jobs:
             echo "No AU build (AU not in FORMATS), skipping."
           fi
 
-          codesign --force --sign - in/macos/Standalone/Banquise.app
-          ditto -c -k --keepParent in/macos/Standalone/Banquise.app "release/Banquise-$VERSION-Standalone-macOS.zip"
-          ditto -c -k --keepParent in/windows/Standalone/Banquise.exe "release/Banquise-$VERSION-Standalone-Windows.zip"
-          ditto -c -k --keepParent in/linux/Standalone/Banquise "release/Banquise-$VERSION-Standalone-Linux.zip"
           ls -l release
 
       - uses: actions/upload-artifact@v4

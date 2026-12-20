@@ -7,7 +7,7 @@ Banquise is a multiband, bidirectional compressor, built with JUCE.
 ![Version](https://img.shields.io/badge/version-1.0.0-99ccff?style=flat-square&labelColor=13171c)
 ![License](https://img.shields.io/badge/license-GPL%20v3-99ccff?style=flat-square&labelColor=13171c)
 ![Language](https://img.shields.io/badge/language-C%2B%2B17-99ccff?style=flat-square&labelColor=13171c)
-![Formats](https://img.shields.io/badge/formats-VST3%20%7C%20AU%20%7C%20Standalone-99ccff?style=flat-square&labelColor=13171c)
+![Formats](https://img.shields.io/badge/formats-VST3%20%7C%20AU-99ccff?style=flat-square&labelColor=13171c)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-99ccff?style=flat-square&labelColor=13171c)
 ![Downloads](https://img.shields.io/github/downloads/mxncmrchnd/banquise/total?style=flat-square&color=99ccff&labelColor=13171c)
 ![Repo Size](https://img.shields.io/github/repo-size/mxncmrchnd/banquise?style=flat-square&color=99ccff&labelColor=13171c)
@@ -34,7 +34,6 @@ Download the files from the [latest release](https://github.com/mxncmrchnd/banqu
 |---|---|
 | `Banquise-<version>-VST3.zip` | The VST3 plugin, one bundle for Windows, macOS and Linux |
 | `Banquise-<version>-macOS-AU.zip` | The Audio Unit, for Logic Pro and GarageBand |
-| `Banquise-<version>-Standalone-<platform>.zip` | The standalone app, for Windows, macOS or Linux |
 
 Unzip, then move the plugin to your plugin folder, and rescan plugins in your DAW:
 
@@ -50,7 +49,7 @@ On macOS, the builds are not notarized, so Gatekeeper may refuse to open them. R
 xattr -dr com.apple.quarantine /Library/Audio/Plug-Ins/VST3/Banquise.vst3
 ```
 
-(Same for `Banquise.component` or `Banquise.app`.)
+(Same for `Banquise.component`.)
 
 ### Build from source
 
@@ -65,7 +64,7 @@ cmake --build build --config Release
 
 JUCE is downloaded automatically. To use a local copy instead, add `-DJUCE_DIR=path/to/JUCE` to the first `cmake` command.
 
-The built plugin and app are in `build/Banquise_artefacts/Release`.
+The built plugin is in `build/Banquise_artefacts/Release`.
 
 ## Features
 
