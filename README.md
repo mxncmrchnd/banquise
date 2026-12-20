@@ -12,6 +12,8 @@ Banquise is a multiband, bidirectional compressor, built with JUCE.
 ![Downloads](https://img.shields.io/github/downloads/mxncmrchnd/banquise/total?style=flat-square&color=99ccff&labelColor=13171c)
 ![Repo Size](https://img.shields.io/github/repo-size/mxncmrchnd/banquise?style=flat-square&color=99ccff&labelColor=13171c)
 
+![screenshot](./screenshot.png)
+
 ## Summary
 
 - [Installation](#installation)
@@ -85,7 +87,7 @@ The built plugin and app are in `build/Banquise_artefacts/Release`.
 
 Banquise is licensed under the [GPL v3](./LICENSE) license, in compliance with the JUCE open source license.
 
-This project uses the [Manrope](https://github.com/sharanda/manrope) and [Kode Mono](https://kodemono.com/) typefaces. Manrope and Kode Mono are open-source fonts licensed under the [SIL Open Font License 1.1](https://openfontlicense.org/).
+This project uses the Inter typeface by Rasmus Andersson. Inter is an open-source font licensed under the SIL Open Font License 1.1 (see [assets/fonts/OFL.txt](./assets/fonts/OFL.txt)).
 
 ## Contact
 

@@ -1,5 +1,5 @@
 #include "BandMeter.h"
-#include "BanquiseLookAndFeel.h"
+#include "Style.h"
 
 BandMeter::BandMeter(MeterSource &sourceToDisplay)
     : source(sourceToDisplay), gradationValues(buildGradationValues())
@@ -71,24 +71,23 @@ void BandMeter::paintGainChange(juce::Graphics &g, juce::Rectangle<float> bar, j
     const float centreY = bar.getCentreY();
     const float y = centreY - juce::jlimit(-1.0f, 1.0f, gainDb / gainChangeRangeDb) * bar.getHeight() * 0.5f;
 
-    g.setColour(Theme::surfaceDarkest);
+    g.setColour(Theme::bg);
     g.fillRoundedRectangle(bar, 3.0f);
 
-    g.setColour(Theme::highlight);
+    g.setColour(Theme::accent);
     g.fillRect(bar.withTop(juce::jmin(y, centreY)).withBottom(juce::jmax(y, centreY)));
 
-    g.setColour(Theme::label);
+    g.setColour(Theme::textMuted);
     g.fillRect(bar.withTop(centreY - 0.5f).withHeight(1.0f));
 
-    g.setColour(Theme::screenBackground);
+    g.setColour(Theme::border);
     g.drawRoundedRectangle(bar.reduced(0.5f), 3.0f, 1.0f);
 
     const bool isZero = std::abs(gainDb) < 0.05f;
-    if (auto *laf = dynamic_cast<BanquiseLookAndFeel *>(&getLookAndFeel()))
-        g.setFont(laf->getMonoFont(10.0f));
-    g.setColour(isZero ? Theme::label : Theme::highlight);
+    g.setFont(Style::font(11.0f));
+    g.setColour(isZero ? Theme::textMuted : Theme::accent);
     g.drawText(isZero ? juce::String("0.0") : (gainDb > 0.0f ? "+" : "") + juce::String(gainDb, 1),
-               readout, juce::Justification::centredRight, false);
+               readout, juce::Justification::centred, false);
 }
 
 void BandMeter::paint(juce::Graphics &g)
@@ -99,7 +98,7 @@ void BandMeter::paint(juce::Graphics &g)
     const auto barBounds = bounds.removeFromLeft(barWidth);
 
     // Base track.
-    g.setColour(Theme::surfaceDarkest);
+    g.setColour(Theme::bg);
     g.fillRoundedRectangle(barBounds, 3.0f);
 
     const float compressThresholdDb = juce::jlimit(minDb, maxDb, source.getCompressThresholdDb());
@@ -114,10 +113,10 @@ void BandMeter::paint(juce::Graphics &g)
     const float compressY = dbToY(compressThresholdDb);
     const float boostY = dbToY(boostThresholdDb);
 
-    g.setColour(Theme::highlight.withAlpha(0.15f));
+    g.setColour(Theme::accent.withAlpha(0.15f));
     g.fillRect(barBounds.withBottom(compressY));
 
-    g.setColour(Theme::highlight.withAlpha(0.08f));
+    g.setColour(Theme::accent.withAlpha(0.08f));
     g.fillRect(barBounds.withTop(boostY));
 
     auto drawPeakLine = [&](float levelDb, juce::Colour colour, float lineThickness)
@@ -127,11 +126,11 @@ void BandMeter::paint(juce::Graphics &g)
         g.fillRect(barBounds.getX(), y - lineThickness * 0.5f, barBounds.getWidth(), lineThickness);
     };
 
-    drawPeakLine(input.valueDb, Theme::fill, 2.0f);
-    drawPeakLine(output.valueDb, Theme::highlight, 2.0f);
+    drawPeakLine(input.valueDb, Theme::textMuted, 2.0f);
+    drawPeakLine(output.valueDb, Theme::accent, 2.0f);
 
     // contours
-    g.setColour(Theme::screenBackground);
+    g.setColour(Theme::border);
     g.drawRoundedRectangle(barBounds.reduced(0.5f), 3.0f, 1.0f);
 
     // dB scale: ticks + labels to the right of the bar.
@@ -139,8 +138,7 @@ void BandMeter::paint(juce::Graphics &g)
     const auto tickArea = bounds.removeFromLeft(tickLength);
     bounds.removeFromLeft(labelGap);
 
-    if (auto *laf = dynamic_cast<BanquiseLookAndFeel *>(&getLookAndFeel()))
-        g.setFont(laf->getMonoFont(9.0f));
+    g.setFont(Style::font(10.0f));
 
     const float halfTextHeight = 5.0f;
 
@@ -148,13 +146,13 @@ void BandMeter::paint(juce::Graphics &g)
     {
         const float y = dbToY(db);
 
-        g.setColour(Theme::label.withAlpha(0.5f));
+        g.setColour(Theme::textMuted.withAlpha(0.5f));
         g.drawLine(tickArea.getX(), y, tickArea.getRight(), y, 1.0f);
 
         // Keep the top/bottom labels from being clipped against the component edge.
         const float textY = juce::jlimit(bounds.getY() + halfTextHeight, bounds.getBottom() - halfTextHeight, y);
 
-        g.setColour(Theme::label);
+        g.setColour(Theme::textMuted);
         g.drawFittedText(juce::String((int)db),
                           juce::Rectangle<int>((int)bounds.getX(), (int)(textY - halfTextHeight), (int)bounds.getWidth(), (int)(halfTextHeight * 2.0f)),
                           juce::Justification::centredLeft, 1);

@@ -1,46 +1,77 @@
 #include "LabeledKnob.h"
+#include "Style.h"
 
-LabeledKnob::LabeledKnob (juce::AudioProcessorValueTreeState& apvts, const juce::String& paramID,
-                           const juce::String& displayLabel, bool compactValueText,
-                           const juce::String& unitSuffix)
+void Knob::mouseDown(const juce::MouseEvent &e)
 {
-    slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    slider.setTextBoxStyle (juce::Slider::TextBoxBelow, true, 70, 16);
-    slider.getProperties().set ("compactValueText", compactValueText);
-    slider.setTextValueSuffix (unitSuffix);
+    juce::Slider::mouseDown(e); // starts the gesture
+    lastDragY = e.position.y;
+    dragProportion = valueToProportionOfLength(getValue());
+}
 
-    if (compactValueText)
-    {
-        slider.setColour (juce::Slider::textBoxBackgroundColourId, Theme::screenBackground);
-        slider.setColour (juce::Slider::textBoxOutlineColourId, Theme::label);
-    }
+void Knob::mouseDrag(const juce::MouseEvent &e)
+{
+    if (e.mods.isPopupMenu())
+        return;
 
-    slider.onDragStart = [this] { userIsChanging = true; };
-    slider.onDragEnd = [this] { userIsChanging = false; };
+    const double pixelsForFullRange = e.mods.isShiftDown() ? 1500.0 : 150.0;
+    dragProportion = juce::jlimit(0.0, 1.0, dragProportion + (double)(lastDragY - e.position.y) / pixelsForFullRange);
+    lastDragY = e.position.y;
+    setValue(proportionOfLengthToValue(dragProportion), juce::sendNotificationSync);
+}
+
+LabeledKnob::LabeledKnob(juce::AudioProcessorValueTreeState &apvts, const juce::String &paramID,
+                         const juce::String &displayLabel, const juce::String &unitSuffix, Layout layoutToUse)
+    : layout(layoutToUse)
+{
+    const bool stacked = layout == Layout::stacked;
+
+    slider.setSliderStyle(juce::Slider::RotaryVerticalDrag);
+    // 270 degrees, with the gap at the bottom
+    slider.setRotaryParameters(juce::MathConstants<float>::pi * 1.25f, juce::MathConstants<float>::pi * 2.75f, true);
+    slider.setTextBoxStyle(stacked ? juce::Slider::TextBoxBelow : juce::Slider::TextBoxRight, true, stacked ? 70 : 56, textHeight);
+    slider.setTextValueSuffix(unitSuffix);
+
+    slider.onDragStart = [this]
+    { userIsChanging = true; };
+    slider.onDragEnd = [this]
+    { userIsChanging = false; };
     slider.onValueChange = [this]
     {
-        if (! userIsChanging || limitUserValue == nullptr)
+        if (!userIsChanging || limitUserValue == nullptr)
             return;
 
-        const double limited = limitUserValue (slider.getValue());
+        const double limited = limitUserValue(slider.getValue());
         if (limited != slider.getValue())
-            slider.setValue (limited, juce::sendNotificationSync);
+            slider.setValue(limited, juce::sendNotificationSync);
     };
 
-    addAndMakeVisible (slider);
+    addAndMakeVisible(slider);
 
-    label.setText (displayLabel, juce::dontSendNotification);
-    label.setJustificationType (juce::Justification::centred);
-    addAndMakeVisible (label);
+    label.setText(displayLabel, juce::dontSendNotification);
+    label.setFont(Style::font(12.0f));
+    label.setBorderSize({});
+    label.setJustificationType(stacked ? juce::Justification::centred : juce::Justification::centredRight);
+    label.setInterceptsMouseClicks(false, false);
+    addAndMakeVisible(label);
 
-    attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (apvts, paramID, slider);
+    attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, paramID, slider);
 }
 
 void LabeledKnob::resized()
 {
     auto bounds = getLocalBounds();
-    label.setBounds (bounds.removeFromTop (16));
 
-    bounds.reduce (juce::jmax (0, (bounds.getWidth() - maxKnobSize) / 2), juce::jmax (0, (bounds.getHeight() - maxKnobSize) / 2));
-    slider.setBounds (bounds);
+    if (layout == Layout::stacked)
+    {
+        label.setBounds(bounds.removeFromTop(textHeight));
+    }
+    else
+    {
+        bounds = bounds.withSizeKeepingCentre(getWidth(), knobSize);
+        slider.setBounds(bounds.removeFromRight(knobSize + 60));
+        label.setBounds(bounds.withTrimmedRight(4));
+        return;
+    }
+
+    slider.setBounds(bounds);
 }

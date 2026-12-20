@@ -4,37 +4,29 @@
 #include "BandMeter.h"
 #include "StageSection.h"
 #include "LabeledKnob.h"
-#include "LightToggle.h"
+#include "PillToggle.h"
 
-class BandStrip : public juce::Component, private juce::Timer
+class BandStrip : public juce::Component
 {
 public:
     BandStrip(BanquiseAudioProcessor &processorToUse, int bandIndexToUse);
-    ~BandStrip() override;
 
     void paint(juce::Graphics &g) override;
     void resized() override;
 
-    static constexpr int nameLabelHeight = 20;
-    static constexpr int gainRowHeight = StageSection::rowHeight;
-    static constexpr int soloHeight = 26;
-    static constexpr int sectionGap = 4;
-    static constexpr int preferredHeight = nameLabelHeight + StageSection::preferredHeight * 2 + sectionGap * 2 + gainRowHeight + soloHeight;
+    static constexpr int sectionGap = 6;
+    static constexpr int preferredHeight = Style::panelTitleHeight + StageSection::preferredHeight * 2 + sectionGap * 2 + LabeledKnob::preferredHeight + Style::panelPadding;
 
 private:
-    void timerCallback() override;
-    void soloButtonClicked();
-
     BanquiseAudioProcessor &processor;
     int bandIndex;
 
-    juce::Label bandNameLabel;
     BandMeter meter;
     StageSection compressSection;
     StageSection boostSection;
     LabeledKnob boostRangeKnob;
     LabeledKnob gainKnob;
-    LightToggle soloLight { "Solo" };
+    PillToggle soloToggle;
 
     static constexpr float thresholdPaddingDb = 6.0f;
 

@@ -2,7 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "LabeledKnob.h"
-#include "Theme.h"
+#include "Style.h"
 
 class StageSection : public juce::Component
 {
@@ -14,9 +14,8 @@ public:
 
     LabeledKnob &getThresholdKnob() { return threshold; }
 
-    static constexpr int titleHeight = 16;
-    static constexpr int rowHeight = 74;
-    static constexpr int preferredHeight = titleHeight + rowHeight * 2;
+    static constexpr int rowGap = 4;
+    static constexpr int preferredHeight = Style::groupTitleHeight + LabeledKnob::preferredHeight * 2 + rowGap * 3;
 
 private:
     juce::String sectionTitle;

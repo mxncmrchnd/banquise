@@ -42,10 +42,9 @@ juce_add_binary_data(BanquiseAssets
     HEADER_NAME BinaryData.h
     NAMESPACE BinaryData
     SOURCES
-        assets/KodeMono.ttf
         assets/logo.png
-        assets/ManropeBold.ttf
-        assets/ManropeRegular.ttf
+        assets/fonts/InterRegular.ttf
+        assets/fonts/InterBold.ttf
 )
 
 target_compile_options(BanquiseAssets PRIVATE $<TARGET_PROPERTY:Banquise,COMPILE_OPTIONS>)
@@ -63,10 +62,11 @@ target_sources(Banquise
         src/GUI/BandMeter.cpp
         src/GUI/LabeledKnob.cpp
         src/GUI/StageSection.cpp
-        src/GUI/LightToggle.cpp
+        src/GUI/Style.cpp
+        src/GUI/PillToggle.cpp
         src/GUI/BandStrip.cpp
         src/GUI/MasterStrip.cpp
-        src/GUI/CrossoverControls.cpp
+        src/GUI/Header.cpp
         src/GUI/BanquiseLookAndFeel.cpp)
 
 # lets files include "Parameters.h", "DSP/...", "GUI/..." from any folder

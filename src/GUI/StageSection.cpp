@@ -2,10 +2,10 @@
 
 StageSection::StageSection(juce::AudioProcessorValueTreeState &apvts, const juce::String &idPrefix, const juce::String &title)
     : sectionTitle(title),
-      threshold(apvts, idPrefix + "_threshold", "Threshold", true, " dB"),
-      ratio(apvts, idPrefix + "_ratio", "Ratio", true, ":1"),
-      attack(apvts, idPrefix + "_attack", "Attack", true, " ms"),
-      release(apvts, idPrefix + "_release", "Release", true, " ms")
+      threshold(apvts, idPrefix + "_threshold", "Threshold", " dB"),
+      ratio(apvts, idPrefix + "_ratio", "Ratio", ":1"),
+      attack(apvts, idPrefix + "_attack", "Attack", " ms"),
+      release(apvts, idPrefix + "_release", "Release", " ms")
 {
     addAndMakeVisible(threshold);
     addAndMakeVisible(ratio);
@@ -15,31 +15,18 @@ StageSection::StageSection(juce::AudioProcessorValueTreeState &apvts, const juce
 
 void StageSection::paint(juce::Graphics &g)
 {
-    auto bounds = getLocalBounds().toFloat();
-
-    g.setColour(Theme::surfaceRaised);
-    g.fillRoundedRectangle(bounds, 4.0f);
-
-    g.setColour(Theme::surfaceDarkest);
-    g.drawRoundedRectangle(bounds.reduced(0.75f), 4.0f, 1.5f);
-
-    g.setColour(Theme::label);
-
-    if (auto *laf = dynamic_cast<BanquiseLookAndFeel *>(&getLookAndFeel()))
-        g.setFont(laf->getBoldFont(14.0f));
-
-    g.drawFittedText(sectionTitle, getLocalBounds().removeFromTop(titleHeight).reduced(4, 0), juce::Justification::centredLeft, 1);
+    Style::groupBox(g, getLocalBounds(), sectionTitle);
 }
 
 void StageSection::resized()
 {
-    auto bounds = getLocalBounds();
-    bounds.removeFromTop(titleHeight);
+    auto bounds = getLocalBounds().reduced(1, 0);
+    bounds.removeFromTop(Style::groupTitleHeight + rowGap);
 
-    auto topRow = bounds.removeFromTop(rowHeight);
-    auto bottomRow = bounds.removeFromTop(rowHeight);
+    auto topRow = bounds.removeFromTop(LabeledKnob::preferredHeight);
+    bounds.removeFromTop(rowGap);
+    auto bottomRow = bounds.removeFromTop(LabeledKnob::preferredHeight);
 
-    // 2x2 grid
     const int knobWidth = topRow.getWidth() / 2;
     threshold.setBounds(topRow.removeFromLeft(knobWidth));
     ratio.setBounds(topRow);

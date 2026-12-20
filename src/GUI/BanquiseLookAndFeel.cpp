@@ -1,88 +1,72 @@
 #include "BanquiseLookAndFeel.h"
-#include "BinaryData.h"
-
-const juce::Identifier BanquiseLookAndFeel::boldLabelProperty("boldLabel");
+#include "Style.h"
 
 BanquiseLookAndFeel::BanquiseLookAndFeel()
 {
-    manropeBoldTypeface = juce::Typeface::createSystemTypefaceFor(BinaryData::ManropeBold_ttf, BinaryData::ManropeBold_ttfSize);
-    kodeMonoTypeface = juce::Typeface::createSystemTypefaceFor(BinaryData::KodeMono_ttf, BinaryData::KodeMono_ttfSize);
-    manropeRegularTypeface = juce::Typeface::createSystemTypefaceFor(BinaryData::ManropeRegular_ttf, BinaryData::ManropeRegular_ttfSize);
+    setDefaultSansSerifTypeface(Style::typeface(Style::Weight::regular));
 
-    setColour(juce::ResizableWindow::backgroundColourId, Theme::background);
-    setColour(juce::Label::textColourId, Theme::label);
-    setColour(juce::Slider::textBoxTextColourId, Theme::label);
-    setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
-    setColour(juce::Label::outlineColourId, juce::Colours::transparentBlack);
+    setColour(juce::ResizableWindow::backgroundColourId, Theme::bg);
+    setColour(juce::Label::textColourId, Theme::textMuted);
+    setColour(juce::Slider::textBoxTextColourId, Theme::textMuted);
     setColour(juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
+    setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
 }
 
 juce::Font BanquiseLookAndFeel::getLabelFont(juce::Label &label)
 {
-    bool isValueText = false;
-
-    if (auto *parentSlider = dynamic_cast<juce::Slider *>(label.getParentComponent()))
-        isValueText = (bool)parentSlider->getProperties().getWithDefault("compactValueText", false);
-
-    const bool isBoldLabel = (bool)label.getProperties().getWithDefault(boldLabelProperty.toString(), false);
-
-    if (isValueText)
-        return juce::FontOptions(kodeMonoTypeface).withHeight(11.0f);
-
-    if (isBoldLabel)
-        return juce::FontOptions(manropeBoldTypeface).withHeight(14.0f);
-
-    return juce::FontOptions(manropeRegularTypeface).withHeight(14.0f);
+    return label.getFont();
 }
 
-juce::Font BanquiseLookAndFeel::getBoldFont(float height) const
+juce::Label *BanquiseLookAndFeel::createSliderTextBox(juce::Slider &slider)
 {
-    return juce::FontOptions(manropeBoldTypeface).withHeight(height);
+    auto *label = LookAndFeel_V4::createSliderTextBox(slider);
+    label->setFont(Style::font(12.0f));
+    label->setBorderSize({});
+    if (slider.getTextBoxPosition() == juce::Slider::TextBoxRight)
+        label->setJustificationType(juce::Justification::centredLeft);
+    return label;
 }
 
-juce::Font BanquiseLookAndFeel::getMonoFont(float height) const
+// Designed at 40x40 and scaled: track arc (radius 16, stroke 3), value arc in
+// accent, body (radius 11), pointer (radius 4 to 10, stroke 2)
+void BanquiseLookAndFeel::drawRotarySlider(juce::Graphics &g, int x, int y, int width, int height, float sliderPosProportional, float rotaryStartAngle, float rotaryEndAngle, juce::Slider &slider)
 {
-    return juce::FontOptions(kodeMonoTypeface).withHeight(height);
-}
+    const float scale = (float)juce::jmin(width, height) / 40.0f;
+    const auto centre = juce::Rectangle<int>(x, y, width, height).toFloat().getCentre();
+    const auto angleAt = [&](float proportion)
+    { return rotaryStartAngle + proportion * (rotaryEndAngle - rotaryStartAngle); };
 
-juce::Typeface::Ptr BanquiseLookAndFeel::getTypefaceForFont(const juce::Font &)
-{
-    return manropeRegularTypeface;
-}
+    const float arcRadius = 16.0f * scale;
+    const juce::PathStrokeType arcStroke(3.0f * scale, juce::PathStrokeType::curved, juce::PathStrokeType::rounded);
 
-void BanquiseLookAndFeel::drawRotarySlider(juce::Graphics &g, int x, int y, int width, int height, float sliderPosProportional, float rotaryStartAngle, float rotaryEndAngle, juce::Slider &)
-{
-    const auto bounds = juce::Rectangle<float>((float)x, (float)y, (float)width, (float)height).reduced(4.0f);
-    const auto centre = bounds.getCentre();
-    const auto arcRadius = juce::jmin(bounds.getWidth(), bounds.getHeight()) * 0.5f - arcThickness * 0.5f;
-
-    const float currentAngle = rotaryStartAngle + sliderPosProportional * (rotaryEndAngle - rotaryStartAngle);
-
-    // Track
     juce::Path track;
-    track.addCentredArc(centre.x, centre.y, arcRadius, arcRadius, 0.0f,
-                        rotaryStartAngle, rotaryEndAngle, true);
-    g.setColour(Theme::surfaceDarkest);
-    g.strokePath(track, juce::PathStrokeType(trackThickness, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    track.addCentredArc(centre.x, centre.y, arcRadius, arcRadius, 0.0f, rotaryStartAngle, rotaryEndAngle, true);
+    g.setColour(Theme::border);
+    g.strokePath(track, arcStroke);
 
-    // Value arc
-    if (sliderPosProportional > 0.0f)
+    // Ranges that span zero (gains) are drawn from the centre
+    const bool isBipolar = slider.getMinimum() < 0.0 && slider.getMaximum() > 0.0;
+    const float fromAngle = angleAt(isBipolar ? (float)slider.valueToProportionOfLength(0.0) : 0.0f);
+    const float angle = angleAt(sliderPosProportional);
+
+    if (std::abs(angle - fromAngle) > 0.001f)
     {
-        juce::Path valueArc;
-        valueArc.addCentredArc(centre.x, centre.y, arcRadius, arcRadius, 0.0f, rotaryStartAngle, currentAngle, true);
-        g.setColour(Theme::highlight);
-        g.strokePath(valueArc, juce::PathStrokeType(arcThickness, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        juce::Path value;
+        value.addCentredArc(centre.x, centre.y, arcRadius, arcRadius, 0.0f, juce::jmin(fromAngle, angle), juce::jmax(fromAngle, angle), true);
+        g.setColour(Theme::accent);
+        g.strokePath(value, arcStroke);
     }
 
-    // Knob body
-    const float knobRadius = arcRadius * knobRadiusRatio;
-    g.setColour(Theme::label);
-    g.fillEllipse(centre.x - knobRadius, centre.y - knobRadius, knobRadius * 2.0f, knobRadius * 2.0f);
+    const auto body = juce::Rectangle<float>(22.0f * scale, 22.0f * scale).withCentre(centre);
+    g.setColour(Theme::bg);
+    g.fillEllipse(body);
+    g.setColour(slider.isMouseOverOrDragging() ? Theme::accent : Theme::border);
+    g.drawEllipse(body, 1.0f);
 
-    // Pointer line
-    const juce::Point<float> pointerInner(centre.x + pointerInnerRatio * knobRadius * std::sin(currentAngle), centre.y - pointerInnerRatio * knobRadius * std::cos(currentAngle));
-    const juce::Point<float> pointerOuter(centre.x + pointerOuterRatio * knobRadius * std::sin(currentAngle), centre.y - pointerOuterRatio * knobRadius * std::cos(currentAngle));
-
-    g.setColour(juce::Colours::white);
-    g.drawLine(juce::Line<float>(pointerInner, pointerOuter), pointerThickness);
+    const juce::Point<float> direction(std::sin(angle), -std::cos(angle));
+    juce::Path pointer;
+    pointer.startNewSubPath(centre + direction * (4.0f * scale));
+    pointer.lineTo(centre + direction * (10.0f * scale));
+    g.setColour(Theme::text);
+    g.strokePath(pointer, juce::PathStrokeType(2.0f * scale, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 }
